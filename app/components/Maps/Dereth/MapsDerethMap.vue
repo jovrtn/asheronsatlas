@@ -600,8 +600,13 @@ const initMap = () => {
 
   // Create featureGroups for all feature layers
   for (const layer in layers.features) {
-    layers.features[layer] = L.featureGroup().addTo(map.value);
+    if (layer !== "locations")
+      layers.features[layer] = L.featureGroup().addTo(map.value);
   }
+
+  layers.features.locations = L.markerClusterGroup({
+    maxClusterRadius: 30,
+  }).addTo(map.value);
 
   layers.lootTiers = L.featureGroup();
 

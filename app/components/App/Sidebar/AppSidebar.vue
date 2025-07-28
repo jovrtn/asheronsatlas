@@ -1,13 +1,15 @@
 <template>
   <div
-    class="h-full relative flex flex-col overflow-hidden"
+    class="h-full relative flex flex-col overflow-hidden transition-colors"
     :class="{
       'bg-white': isSidebarOpen,
       'shadow-xl border-r border-default': isSidebarOpen,
       'pointer-events-auto': isSidebarOpen,
     }"
   >
-    <AppSidebarDetails v-if="isSidebarOpen" />
+    <Transition name="fade">
+      <AppSidebarDetails v-if="isSidebarOpen" />
+    </Transition>
 
     <AppSidebarSearch />
   </div>

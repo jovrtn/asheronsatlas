@@ -63,4 +63,6 @@ useHead({
 
 <style>
 @import url("leaflet/dist/leaflet.css");
+@import url("leaflet.markercluster/dist/MarkerCluster.css");
+@import url("leaflet.markercluster/dist/MarkerCluster.Default.css");
 </style>

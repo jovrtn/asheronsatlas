@@ -7,7 +7,7 @@
         placeholder="Search"
         leading-icon="i-heroicons-magnifying-glass"
         size="xl"
-        class="w-full pointer-events-auto shadow-lg"
+        class="w-full pointer-events-auto shadow-lg rounded-md"
         v-model="appState.searchTerm"
       >
         <template v-if="appState.searchTerm?.length" #trailing>
