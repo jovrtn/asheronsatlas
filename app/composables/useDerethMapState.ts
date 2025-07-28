@@ -47,7 +47,6 @@ export const useDerethMapState = () => {
   const derethMapState = useState("dereth-map-state", () =>
     cloneDeep(stateDefault)
   );
-  stateDefault;
 
   const fetchPlayerLocations = async () => {
     try {

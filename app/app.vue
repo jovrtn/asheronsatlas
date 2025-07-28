@@ -11,10 +11,11 @@ const { getLocations } = useDerethMapState();
 
 await getLocations();
 
-setInterval(async () => {
-  await getLocations();
-}, 30000);
-
+onMounted(() => {
+  setInterval(async () => {
+    await getLocations();
+  }, 30000);
+});
 useHead({
   title: "Asheron's Atlas",
 });
