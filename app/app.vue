@@ -11,9 +11,9 @@ const { getLocations } = useDerethMapState();
 
 await getLocations();
 
-// setInterval(async () => {
-//   await getLocations();
-// }, 500);
+setInterval(async () => {
+  await getLocations();
+}, 30000);
 
 useHead({
   title: "Asheron's Atlas",
