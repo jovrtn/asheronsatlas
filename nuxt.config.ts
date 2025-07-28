@@ -23,14 +23,4 @@ export default defineNuxtConfig({
   },
   css: ["@/assets/css/main.css"],
   modules: ["@nuxt/ui", "@pinia/nuxt"],
-  build: {
-    postcss: {
-      postcssOptions: {
-        plugins: {
-          tailwindcss: {},
-          autoprefixer: {},
-        },
-      },
-    },
-  },
 });
