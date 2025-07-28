@@ -1,19 +1,18 @@
 <template>
   <div id="dereth-map">
-     <div id="map-container" ref="mapContainer"></div>
+    <div id="map-container" ref="mapContainer"></div>
   </div>
 </template>
 
 <script setup>
-
 import * as turf from "@turf/turf";
 import { orderBy, debounce } from "lodash-es";
 
 // import { mapActions, mapGetters } from "vuex";
 
 // Data (migrate to vuex?)
-import regions from "@/assets/data/regions.json";
-import routeTest from "@/assets/data/route.json";
+// import regions from "@/assets/data/regions.json";
+// import routeTest from "@/assets/data/route.json";
 
 // import labelgun from "labelgun";
 
@@ -68,7 +67,7 @@ import {
   DERETH_MAP_MIN_ZOOM,
   GLOBAL_COORDS_MAX,
   GLOBAL_COORDS_MIN,
-  CDN_ASSETS_URL
+  CDN_ASSETS_URL,
 } from "@/constants";
 
 import { Position } from "@/classes";
@@ -345,7 +344,6 @@ const locationLayers = computed(() => {
 // METHODS
 
 const initMap = () => {
-
   console.log("Method: initMap");
 
   L.Projection.LonLatCustom = L.extend({}, L.Projection.LonLat, {
@@ -446,7 +444,7 @@ const initMap = () => {
   layers.tiles.land.addTo(map.value);
 
   layers.tiles.land_raw = L.tileLayer(
-    CDN_ASSETS_URL+ "/img/map/tiles/land_raw/{z}/{x}/{y}.png",
+    CDN_ASSETS_URL + "/img/map/tiles/land_raw/{z}/{x}/{y}.png",
     landTileOptions
   );
 
@@ -460,7 +458,7 @@ const initMap = () => {
     tileOptions
   );
 
-    layers.tiles.objects = L.tileLayer(
+  layers.tiles.objects = L.tileLayer(
     CDN_ASSETS_URL + "/img/map/tiles/objects/{z}/{x}/{y}.png",
     objectTileOptions
   );
@@ -475,7 +473,7 @@ const initMap = () => {
   // this.map.createPane("canvasGridPane");
   // this.renderers.canvasGrid = L.svg({ pane: "canvasGridPane" });
 
-    // TK: REENABLE
+  // TK: REENABLE
   //renderLandblockGrid();
 
   // Image layers
@@ -655,30 +653,29 @@ const initMap = () => {
   map.value.on("resize", onMapResize);
   // this.map.on('moveend', this.onMapMoveEnd);
 
-//   console.log(this.mapLocationPath);
+  //   console.log(this.mapLocationPath);
 
-//   if (this.mapLocationPath) {
-//     console.log("INIT MAP: MAP LOCATION PATH FOUND!!");
+  //   if (this.mapLocationPath) {
+  //     console.log("INIT MAP: MAP LOCATION PATH FOUND!!");
 
-//     let radarString = `${this.mapLocationPath.coords[0]}, ${this.mapLocationPath.coords[1]}`;
+  //     let radarString = `${this.mapLocationPath.coords[0]}, ${this.mapLocationPath.coords[1]}`;
 
-//     console.log(radarString);
+  //     console.log(radarString);
 
-//     let mapLocationPos = Position.fromRadar(radarString);
-//     let mapLocationGlobal = mapLocationPos.toGlobal();
-//     let mapLocationZoom = parseInt(this.mapLocationPath.coords[2]);
+  //     let mapLocationPos = Position.fromRadar(radarString);
+  //     let mapLocationGlobal = mapLocationPos.toGlobal();
+  //     let mapLocationZoom = parseInt(this.mapLocationPath.coords[2]);
 
-//     this.map.setView(
-//       [mapLocationGlobal.y, mapLocationGlobal.x],
-//       mapLocationZoom
-//     );
-//   } else {
-//     //this.map.setView(this.mapCenter, 1); // TODO: Change to calced center
-//     this.map.fitBounds(this.mapBounds);
-//   }
+  //     this.map.setView(
+  //       [mapLocationGlobal.y, mapLocationGlobal.x],
+  //       mapLocationZoom
+  //     );
+  //   } else {
+  //     //this.map.setView(this.mapCenter, 1); // TODO: Change to calced center
+  //     this.map.fitBounds(this.mapBounds);
+  //   }
 
-    map.value.fitBounds(mapBounds.value);
-
+  map.value.fitBounds(mapBounds.value);
 
   //
 
@@ -699,7 +696,6 @@ const onMapZoomEnd = () => {};
 const onMapResize = () => {};
 const mapReady = () => {};
 
-
 // HOOKS
 
 onMounted(() => {
@@ -708,16 +704,13 @@ onMounted(() => {
 </script>
 
 <style scoped>
-
-
-
 #dereth-map {
-    height: 100%;
+  height: 100%;
 }
 
 #map-container {
-    height: 100%;
-     background: #242b4d;
+  height: 100%;
+  background: #242b4d;
 }
 
 .map-main {
@@ -893,8 +886,7 @@ onMounted(() => {
   padding: 8px 14px;
   border: 1px solid #272727;
 
-  background: #a08557 url("@/@/@/assets/img/map-detail-card-bg.png") repeat 0
-    0;
+  background: #a08557 url("@/@/@/assets/img/map-detail-card-bg.png") repeat 0 0;
   color: #131313;
 
   box-shadow: 2px 2px 0 0px rgba(0, 0, 0, 0.5), inset 1px 1px 0 #d9b578;

@@ -8,6 +8,8 @@ dist
 
 # Node dependencies
 node_modules
+public/data
+public/dungeon-map
 
 # Logs
 logs

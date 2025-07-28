@@ -7,14 +7,15 @@
 <script setup>
 import { orderBy, debounce } from "lodash-es";
 
-import { useStore } from "@/store";
+const { derethMapState } = useDerethMapState();
+// import { useStore } from "@/store";
 import * as mapIcons from "@/common/mapIcons.js";
 import { globalToPos, radarToPos } from "@asherondb/ac-position";
 import impassableWaterSvg from "@/assets/img/map/impassable.water.svg?raw";
 import impassableSlopesSvg from "@/assets/img/map/impassable.slopes.svg?raw";
 import { useRoute, useRouter } from "vue-router";
 // import settlementRegions from "@/assets/settlement-regions.json";
-import lootTiers from "@/assets/loottiers.geo.json";
+// import lootTiers from "@/assets/loottiers.geo.json";
 // import regionCells from "@/assets/region-cells.json";
 
 // import labelgun from "labelgun";
@@ -31,7 +32,7 @@ import {
 
 const route = useRoute();
 const router = useRouter();
-const store = useStore();
+// const store = useStore();
 const mapContainer = ref(null);
 const locationClicked = ref(false);
 const mapClicked = ref(false);
@@ -115,7 +116,7 @@ const mapCenterLatLng = computed(() => {
 const locationLayers = computed(() => {
   if (!isMapReady.value) return [];
 
-  let points = store.locations || [];
+  let points = derethMapState.value.locations || [];
 
   let pointMarkers = points.map((location) => {
     let icon = mapIcons.town;
@@ -234,7 +235,7 @@ watch(route, (newVal) => {
 });
 
 watch(
-  () => store.options.dereth.landblockGrid,
+  () => derethMapState.value.options.dereth.landblockGrid,
   async (newVal, oldVal) => {
     console.log("landblockGrid watcher");
     handleLandblockGrid();
@@ -242,45 +243,48 @@ watch(
 );
 
 watch(
-  () => store.options.dereth.layers.impassableTerrain,
+  () => derethMapState.value.options.dereth.layers.impassableTerrain,
   async (newVal, oldVal) => {
     console.log("impassableTerrain watcher");
-    toggleLayerVisibility(store.options.dereth.layers.impassableTerrain, [
-      layers.impassable.water,
-      layers.impassable.slopes,
-    ]);
+    toggleLayerVisibility(
+      derethMapState.value.options.dereth.layers.impassableTerrain,
+      [layers.impassable.water, layers.impassable.slopes]
+    );
   }
 );
 
 watch(
-  () => store.options.dereth.layers.lootTiers,
+  () => derethMapState.value.options.dereth.layers.lootTiers,
   async (newVal, oldVal) => {
     console.log("impassableTerrain watcher");
-    toggleLayerVisibility(store.options.dereth.layers.lootTiers, [
-      layers.lootTiers,
-    ]);
+    toggleLayerVisibility(
+      derethMapState.value.options.dereth.layers.lootTiers,
+      [layers.lootTiers]
+    );
   }
 );
 
 watch(
-  () => store.options.dereth.layers.landscapeObjects,
+  () => derethMapState.value.options.dereth.layers.landscapeObjects,
   async (newVal, oldVal) => {
     console.log("impassableTerrain watcher");
 
-    toggleLayerVisibility(store.options.dereth.layers.landscapeObjects, [
-      layers.tiles.objects_raw,
-    ]);
+    toggleLayerVisibility(
+      derethMapState.value.options.dereth.layers.landscapeObjects,
+      [layers.tiles.objects_raw]
+    );
   }
 );
 
 watch(
-  () => store.options.dereth.layers.developmentRegions,
+  () => derethMapState.value.options.dereth.layers.developmentRegions,
   async (newVal, oldVal) => {
     console.log("impassableTerrain watcher");
 
-    toggleLayerVisibility(store.options.dereth.layers.developmentRegions, [
-      layers.tiles.land_raw,
-    ]);
+    toggleLayerVisibility(
+      derethMapState.value.options.dereth.layers.developmentRegions,
+      [layers.tiles.land_raw]
+    );
   }
 );
 
@@ -290,7 +294,7 @@ watch(locationLayers, async (newVal, oldVal) => {
 });
 
 watch(
-  () => store.selectedLocation,
+  () => derethMapState.value.selectedLocation,
   async (newVal, oldVal) => {
     console.log("selectedLocation watcher");
 
@@ -354,7 +358,7 @@ watch(
 );
 
 // watch(
-//   () => store.spawnData,
+//   () => derethMapState.value.spawnData,
 //   async (newVal, oldVal) => {
 //     console.log("handleSpawnData watcher");
 //     if (newVal) {
@@ -364,7 +368,7 @@ watch(
 // );
 
 watch(
-  () => store.targetedPosition,
+  () => derethMapState.value.targetedPosition,
   async (newVal, oldVal) => {
     console.log("targetedPosition watcher");
 
@@ -379,7 +383,7 @@ watch(
         newVal.coordinates.global.x,
       ]);
 
-      if (store.moveMapOnPathChange) {
+      if (derethMapState.value.moveMapOnPathChange) {
         map.value.panTo(latLng, { noMoveStart: true });
       }
 
@@ -412,10 +416,10 @@ const onLocationClick = (event) => {
   console.log("Function: onLocationClick");
 
   locationClicked.value = true;
-  store.getLocation(event.target.feature.properties.id);
+  derethMapState.value.getLocation(event.target.feature.properties.id);
 
-  store.targetedPosition = null;
-  store.searchResults = [];
+  derethMapState.value.targetedPosition = null;
+  derethMapState.value.searchResults = [];
   console.log(event);
 
   const iconSize = event.sourceTarget.options.icon.options.iconSize;
@@ -434,9 +438,9 @@ const onLocationClick = (event) => {
   //     console.log(topRight);
   //const rect = L.rectangle([botLeft, topRight]);
 
-  //store.selectedLocationId = event.target.feature.properties.id;
+  //derethMapState.value.selectedLocationId = event.target.feature.properties.id;
 
-  //store.searchQuery = event.target.feature.properties.name;
+  //derethMapState.value.searchQuery = event.target.feature.properties.name;
 };
 
 // const drawRegions = () => {
@@ -516,7 +520,7 @@ const drawLayersDebounced = debounce(() => {
 }, 500);
 
 const handleLandblockGrid = () => {
-  if (store.options.dereth.landblockGrid) {
+  if (derethMapState.value.options.dereth.landblockGrid) {
     //this.layers.landblockHovered.clearLayers();
 
     layers.grid.landblocks.addTo(map.value);
@@ -720,20 +724,20 @@ const initMap = () => {
   // Set up map view
 
   // let initCenter = mapCenter.value;
-  // if (store.targetedPosition) {
+  // if (derethMapState.value.targetedPosition) {
 
   //   initCenter = targetLatLng;
 
   // }
 
-  if (store.locationPathRadar) {
-    const pos = radarToPos(store.locationPathRadar);
+  if (derethMapState.value.locationPathRadar) {
+    const pos = radarToPos(derethMapState.value.locationPathRadar);
     const latLng = L.latLng([
       pos.coordinates.global.y,
       pos.coordinates.global.x,
     ]);
 
-    map.value.setView(latLng, store.locationPathZoom || 4);
+    map.value.setView(latLng, derethMapState.value.locationPathZoom || 4);
   } else {
     map.value.fitBounds(mapBounds.value);
   }
@@ -747,30 +751,33 @@ const onMapClick = async (event) => {
   const clickInBounds = L.latLngBounds(mapBounds.value).contains(event.latlng);
   mapClicked.value = true;
 
-  if (store.selectedLocation) {
+  if (derethMapState.value.selectedLocation) {
     // If location currently selected, clear it when map is clicked
-    store.selectedLocation = null;
-    store.targetedPosition = null;
-    store.searchQuery = "";
-  } else if (store.targetedPosition && !store.options.dereth.landblockGrid) {
+    derethMapState.value.selectedLocation = null;
+    derethMapState.value.targetedPosition = null;
+    derethMapState.value.searchQuery = "";
+  } else if (
+    derethMapState.value.targetedPosition &&
+    !derethMapState.value.options.dereth.landblockGrid
+  ) {
     // ?
-    store.targetedPosition = null;
-    store.searchQuery = "";
+    derethMapState.value.targetedPosition = null;
+    derethMapState.value.searchQuery = "";
   } else {
     // ?
     if (clickInBounds) {
       console.log("click in bounds!");
       const clickedPosition = globalToPos(event.latlng.lng, event.latlng.lat);
 
-      // await store.reverseGeocode(
+      // await derethMapState.value.reverseGeocode(
       //   `${clickedPosition.coordinates.global.x},${clickedPosition.coordinates.global.y}`
       // );
 
-      store.moveMapOnPathChange = false;
-      store.targetedPosition = clickedPosition;
-      store.targetedZoom = map.value.getZoom();
-      //store.searchTerm = clickedPosition.coordinates.radar.formatted;
-      //store.moveMapOnPathChange = true;
+      derethMapState.value.moveMapOnPathChange = false;
+      derethMapState.value.targetedPosition = clickedPosition;
+      derethMapState.value.targetedZoom = map.value.getZoom();
+      //derethMapState.value.searchTerm = clickedPosition.coordinates.radar.formatted;
+      //derethMapState.value.moveMapOnPathChange = true;
     }
   }
 };
@@ -783,7 +790,7 @@ const onMapMoveEnd = async () => {
   if (!isInitialLoad.value) {
     //await getVisibleLocations();
 
-    store.moveMapOnPathChange = false;
+    derethMapState.value.moveMapOnPathChange = false;
 
     const movedToPosition = globalToPos(mapCenter.lng, mapCenter.lat);
 
@@ -799,16 +806,16 @@ const onMapMoveEnd = async () => {
     });
   }
 
-  store.moveMapOnPathChange = true;
+  derethMapState.value.moveMapOnPathChange = true;
 };
 
 const onMapMoveStart = (event) => {
   console.log("onMapMoveStart");
   console.log(event);
 
-  if (store.targetedPosition) {
-    store.targetedPosition = null;
-    store.searchQuery = "";
+  if (derethMapState.value.targetedPosition) {
+    derethMapState.value.targetedPosition = null;
+    derethMapState.value.searchQuery = "";
   }
 };
 
@@ -825,29 +832,32 @@ const onMapMouseUp = (event) => {
 const onMapMouseMove = (event) => {
   let latlng = event.latlng;
 
-  if (store.options.dereth.landblockGrid) {
+  if (derethMapState.value.options.dereth.landblockGrid) {
     handleLandblockGridHover(latlng);
   }
 
   let cursorInBounds = L.latLngBounds(mapBounds.value).contains(event.latlng);
 
   if (cursorInBounds) {
-    store.hoveredPosition = globalToPos(event.latlng.lng, event.latlng.lat);
+    derethMapState.value.hoveredPosition = globalToPos(
+      event.latlng.lng,
+      event.latlng.lat
+    );
   } else {
-    store.hoveredPosition = null;
+    derethMapState.value.hoveredPosition = null;
   }
 };
 
 const onMapZoomStart = async (event) => {
-  //   store.targetedPosition = null;
-  //   store.searchQuery = "";
+  //   derethMapState.value.targetedPosition = null;
+  //   derethMapState.value.searchQuery = "";
 };
 
 const onMapZoomEnd = async (event) => {
   currentZoom.value = map.value.getZoom();
   //currentZoom.value = currentZoom;
 
-  if (store.options.dereth.landblockGrid) {
+  if (derethMapState.value.options.dereth.landblockGrid) {
     if (currentZoom.value >= 7) {
       layers.grid.landcells.addTo(map.value);
     } else {
@@ -902,14 +912,14 @@ const onMapReady = async () => {
   //   poly.addTo(map.value);
   // });
 
-  store.derethMapLoaded = true;
+  derethMapState.value.derethMapLoaded = true;
 };
 
 const getVisibleLocations = async () => {
   const currentZoom = map.value.getZoom();
   const currentBoundsPad = map.value.getBounds().pad(0.25);
   const bbox = currentBoundsPad.toBBoxString();
-  return store.getLocations(currentZoom, bbox);
+  return derethMapState.value.getLocations(currentZoom, bbox);
 };
 
 const onDatabaseUpdate = () => {
@@ -1067,7 +1077,11 @@ const handleLandblockGridHover = (latlng) => {
 
   let cursorInBounds = L.latLngBounds(mapBounds.value).contains(latlng);
 
-  if (store.options.dereth.landblockGrid && cursorInBounds && position) {
+  if (
+    derethMapState.value.options.dereth.landblockGrid &&
+    cursorInBounds &&
+    position
+  ) {
     layers.features.landblockHovered.clearLayers();
 
     let lbRect = createLandblockRect(position);
@@ -1087,14 +1101,14 @@ const handleLandblockGridHover = (latlng) => {
     cellRect.openTooltip();
   }
 
-  if (!cursorInBounds || !store.options.dereth.landblockGrid) {
+  if (!cursorInBounds || !derethMapState.value.options.dereth.landblockGrid) {
     layers.features.landblockHovered.clearLayers();
   }
 };
 
 // const handleSpawnData = () => {
 //   console.log("handleSpawnData");
-//   const data = store.spawnData;
+//   const data = derethMapState.value.spawnData;
 
 //   layers.features.spawns.clearLayers();
 //   let styleObj = {
