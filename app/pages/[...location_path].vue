@@ -1,5 +1,5 @@
 <template>
-  <div class="h-screen relative" id="atlas">
+  <div class="h-screen relative">
     <div id="map" class="h-full z-30">
       <ClientOnly>
         <MapsDereth
@@ -20,15 +20,17 @@
       </ClientOnly>
     </div>
 
-    <div id="overlay" class="absolute inset-2.5 z-50 pointer-events-none">
+    <div id="overlay" class="absolute inset-0 z-50 pointer-events-none">
       <!-- <Sidebar class="pointer-events-auto z-40" /> -->
 
-      <div class="h-full flex flex-row z-60">
-        <div class="w-80">
+      <div class="h-full flex flex-row relative">
+        <div class="w-80 relative">
+          <AppSidebar />
+
           <!-- <Search class="pointer-events-auto z-50" /> -->
         </div>
         <div class="flex-1">
-          <ControlBar class="pointer-events-auto" />
+          <!-- <ControlBar class="pointer-events-auto" /> -->
         </div>
       </div>
 

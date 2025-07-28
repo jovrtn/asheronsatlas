@@ -19,4 +19,12 @@ export default defineNuxtConfig({
   },
   css: ["~/assets/css/main.css"],
   modules: ["@nuxt/ui"],
+  nitro: {
+    // storage: {
+    //   db: {
+    //     driver: "fs",
+    //     base: "./assets/data/db",
+    //   },
+    // },
+  },
 });

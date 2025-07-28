@@ -25,6 +25,7 @@
     "leaflet": "^1.9.4",
     "leaflet-svg-shape-markers": "^1.4.0",
     "lodash-es": "^4.17.21",
-    "nuxt": "^4.0.1"
+    "nuxt": "^4.0.1",
+    "slugify": "^1.6.6"
   }
 }

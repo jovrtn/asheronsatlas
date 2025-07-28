@@ -3,6 +3,7 @@ import { cloneDeep } from "lodash-es";
 const stateDefault = {
   searchQuery: "",
   searchTerm: "",
+  selectedLocation: null,
 };
 
 export const useAppState = () => {

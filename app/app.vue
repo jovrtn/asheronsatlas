@@ -1,15 +1,55 @@
 <template>
-  <div id="app">
-    <NuxtLayout>
-      <NuxtPage />
-    </NuxtLayout>
+  <div>
+    <UApp>
+      <NuxtLayout>
+        <NuxtPage />
+      </NuxtLayout>
+    </UApp>
   </div>
 </template>
 
 <script setup lang="ts">
-const { getLocations } = useDerethMapState();
+const { getLocations, derethMapState } = useDerethMapState();
+const { appState } = useAppState();
 
 await getLocations();
+const route = useRoute();
+
+watch(
+  () => route.params.location_path,
+  (newVal) => {
+    console.log("watcher");
+
+    console.log(route.params);
+
+    if (route.params.location_path === "") {
+      appState.value.selectedLocation = null;
+      appState.value.searchTerm = "";
+    } else if (
+      route.params.location_path &&
+      route.params.location_path[0] === "players"
+    ) {
+      const playerNameParam = route.params.location_path[1];
+
+      console.log(playerNameParam);
+
+      const player = derethMapState.value.locations.find(
+        (player) => slugifyPlayerName(player.properties.id) === playerNameParam
+      );
+
+      console.log(derethMapState.value.locations);
+
+      console.log("player");
+      console.log(player);
+
+      if (player) {
+        appState.value.selectedLocation = player;
+        appState.value.searchTerm = player.properties.name;
+      }
+    }
+  },
+  { immediate: true }
+);
 
 onMounted(() => {
   setInterval(async () => {
