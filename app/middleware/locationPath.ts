@@ -47,13 +47,11 @@ const pathSchemas = {
   objCellId: objCellIdSchema,
 };
 
-import { useStore } from "@/store";
 export default defineNuxtRouteMiddleware((to, from) => {
   console.log("locationPath middleware");
   console.log(to);
 
-  const store = useStore();
-  console.log(store);
+  const { derethMapState } = useDerethMapState();
 
   if (to.params.locationPath) {
     const validSchema = Object.entries(pathSchemas).filter((entry) =>
@@ -63,22 +61,18 @@ export default defineNuxtRouteMiddleware((to, from) => {
     console.log(validSchema);
 
     if (validSchema.length > 0) {
-
-      
-
       const schemaName = validSchema[0][0];
       switch (schemaName) {
         case "radar":
-
           const radarParts = to.params.locationPath[0].substring(1).split(",");
           // const pos = radarToPos(`${radarParts[0]}, ${radarParts[1]}`);
 
           // console.log(pos);
 
-          store.locationPathRadar = `${radarParts[0]}, ${radarParts[1]}`;
+          derethMapState.value.locationPathRadar = `${radarParts[0]}, ${radarParts[1]}`;
 
           if (radarParts[2])
-            store.locationPathZoom = parseInt(radarParts[2], 10);
+            derethMapState.value.locationPathZoom = parseInt(radarParts[2], 10);
 
           // if (store.moveMapOnPathChange) {
           //   const latLng = L.latLng([
