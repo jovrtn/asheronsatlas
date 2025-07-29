@@ -1,20 +1,34 @@
 import { join } from "path";
 import { readFileSync } from "fs";
-import { globalToPos, radarToPos } from "@asherondb/ac-position";
+import { globalToPos, radarToPos, locToPos } from "@asherondb/ac-position";
 
-const PLAYER_JSON_FILENAME = "dynamicPlayers.json";
+let fileIndex = 0;
 
 export default defineEventHandler(async (event) => {
-  const filePath = join(
+  const filePath1 = join(
     process.cwd(),
     "public",
     "data",
     "players",
-    PLAYER_JSON_FILENAME
+    "dynamicPlayers.json"
   );
 
+  // const filePath2 = join(
+  //   process.cwd(),
+  //   "public",
+  //   "data",
+  //   "players",
+  //   "dynamicPlayers_2.json"
+  // );
+
+  // const playerFiles = [filePath1, filePath2];
+
   try {
-    const data = readFileSync(filePath, "utf-8");
+    // const nextIndex = fileIndex === 0 ? 1 : 0;
+    // const data = readFileSync(playerFiles[nextIndex], "utf-8");
+    // fileIndex = nextIndex;
+
+    const data = readFileSync(filePath1, "utf-8");
 
     // "Type": "Player",
     // "LocationName": "Dominator",
@@ -26,7 +40,9 @@ export default defineEventHandler(async (event) => {
     const jsonData = JSON.parse(data);
 
     const playerData = jsonData.map((player) => {
-      const pos = radarToPos(`${player.y}, ${player.x}`);
+      console;
+      const pos = locToPos(player.loc);
+      // const pos = radarToPos(`${player.y}, ${player.x}`);
       console.log(pos);
 
       return {

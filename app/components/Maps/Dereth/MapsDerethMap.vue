@@ -517,6 +517,48 @@ const onLocationClick = async (event) => {
 const drawLayers = () => {
   console.log("DRAWING LAYERS...");
 
+  // Create layer from data here
+
+  const currentLayers = layers.features.locations.getLayers();
+
+  const layersToRemove = currentLayers.filter((layer) => {
+    return !locationLayers.value.some(
+      (locationLayer) =>
+        locationLayer.feature.properties.id === layer.feature.properties.id
+    );
+  });
+
+  const layersToUpdate = currentLayers.filter((layer) =>
+    locationLayers.value.some(
+      (locationLayer) =>
+        locationLayer.feature.properties.id === layer.feature.properties.id
+    )
+  );
+
+  const layersToAdd = locationLayers.value.filter(
+    (locationLayer) =>
+      !currentLayers.some(
+        (layer) =>
+          layer.feature.properties.id === locationLayer.feature.properties.id
+      )
+  );
+
+  console.log("layersToRemove");
+  console.log(layersToRemove);
+
+  console.log("layersToUpdate");
+  console.log(layersToUpdate);
+
+  console.log("layersToAdd");
+  console.log(layersToAdd);
+
+  // Have array of all data locations that need to appear
+  // Scan currentLayers, get all layers that have IDs in the data source = layersToUpdate
+  // Scan currentLayers, remove all layers with IDs that do not appear in the data source = layersToRemove
+  // Scan currentLayers, for any data source IDs that do not appear in currentLayers = layersToAdd;
+
+  //layers.features.locations.removeLayer();
+
   layers.features.locations.clearLayers();
 
   console.log("cleared layers");
