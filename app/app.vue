@@ -28,7 +28,7 @@ watch(
   (newVal) => {
     if (newVal) {
       activeLandblockInterval = setInterval(async () => {
-        getActiveLandblocks();
+        await getActiveLandblocks();
       }, 30000);
     } else {
       if (activeLandblockInterval) clearInterval(activeLandblockInterval);
@@ -41,8 +41,8 @@ watch(
   (newVal) => {
     if (newVal) {
       playerLocationsInterval = setInterval(async () => {
-        getPlayerLocations();
-      }, 5000);
+        await getPlayerLocations();
+      }, 15000);
     } else {
       if (playerLocationsInterval) clearInterval(playerLocationsInterval);
     }
