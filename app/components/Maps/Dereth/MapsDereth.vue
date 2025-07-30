@@ -65,5 +65,32 @@ const items = ref([
       derethMapState.value.options.dereth.activeLandblocks = value;
     },
   },
+  {
+    label: "Impassable Terrain",
+    value: false,
+    onUpdate(value) {
+      derethMapState.value.options.dereth.layers.impassableTerrain = value;
+    },
+  },
+  {
+    label: "Dev Regions",
+    value: false,
+    onUpdate(value) {
+      derethMapState.value.options.dereth.layers.developmentRegions = value;
+    },
+  },
+
+  {
+    label: "Loot Tiers",
+    value: false,
+    onUpdate(value) {
+      derethMapState.value.options.dereth.layers.lootTiers = value;
+    },
+  },
+
+  //  lootTiers: false,
+  //       impassableTerrain: false,
+  //       landscapeObjects: true,
+  //       developmentRegions: false,
 ]);
 </script>

@@ -34,31 +34,31 @@
           class="flex-1 text-white p-3 flex items-start justify-end"
           id="controls"
         >
-          <UButton
+          <!-- <UButton
             size="xl"
             @click="appState.isSidebarOpen = !appState.isSidebarOpen"
             class="pointer-events-auto"
             >Toggle Sidebar</UButton
-          >
+          > -->
           <!-- <ControlBar class="pointer-events-auto" /> -->
         </div>
       </div>
 
       <!-- <Transition name="fast-fade"
         ><DetailCard class="pointer-events-auto z-50" v-if="targetedPosition"
-      /></Transition>
+      /></Transition>-->
       <Transition name="fast-fade">
         <LootTiersKey
           class="pointer-events-auto z-50"
-          v-if="options.dereth.layers.lootTiers"
-      /></Transition> -->
+          v-if="derethMapState.options.dereth.layers.lootTiers"
+      /></Transition>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 const visibleMap = ref("DERETH");
-
+const { derethMapState } = useDerethMapState();
 const { appState } = useAppState();
 // import { useStore } from "@/store";
 // import { storeToRefs } from "pinia";

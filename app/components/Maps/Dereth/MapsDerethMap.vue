@@ -5,6 +5,29 @@
 </template>
 
 <script setup>
+import L, {
+  Map,
+  TileLayer,
+  Marker,
+  CircleMarker,
+  Circle,
+  Polygon,
+  Polyline,
+  Rectangle,
+  Popup,
+  Icon,
+  LatLng,
+  Bounds,
+  Control,
+  FeatureGroup,
+  Canvas,
+  SVGOverlay,
+  CRS,
+  Projection,
+  Transformation,
+  LatLngBounds,
+} from "leaflet";
+
 import { orderBy, debounce } from "lodash-es";
 
 console.log("DERETH MAP SETUP");
@@ -118,7 +141,7 @@ const mapCenter = computed(() => {
 });
 
 const mapCenterLatLng = computed(() => {
-  return L.latLng(mapCenter.value);
+  return new LatLng(mapCenter.value);
 });
 
 const locationLayers = computed(() => {
@@ -195,7 +218,7 @@ const locationLayers = computed(() => {
 
     let mapCoords = location.geometry.coordinates;
 
-    let marker = L.marker([mapCoords[0], mapCoords[1]], {
+    let marker = new Marker([mapCoords[0], mapCoords[1]], {
       icon: toRaw(icon),
     });
 
@@ -273,7 +296,7 @@ watch(
       // const newPixelOrigin = map.value.getPixelOrigin();
       // const offset = newPixelOrigin.subtract(oldPixelOrigin);
 
-      map.value.panBy(offset, { animate: false });
+      // map.value.panBy(offset, { animate: false });
 
       // this._sizeChanged = true;
       // this._lastCenter = null;
@@ -293,19 +316,21 @@ watch(
       //   newSize,
       // });
 
-      map.value._sizeChanged = true;
+      // map.value._sizeChanged = true;
 
-      console.log(newSize);
+      // console.log(newSize);
 
       // mapContainerSize.value = newSize;
-      mapBoundingRect.value = newBoundingRect;
+      // mapBoundingRect.value = newBoundingRect;
 
-      const newSize = map.value.getSize();
+      // const newSize = map.value.getSize();
 
-      map.value.fire("resize", {
-        oldSize,
-        newSize,
-      });
+      // map.value.fire("resize", {
+      //   oldSize,
+      //   newSize,
+      // });
+
+      // map.value.invalidateSize(false);
     }
   }
 );
@@ -314,7 +339,11 @@ watch(
   () => derethMapState.value.options.dereth.landblockGrid,
   async (newVal, oldVal) => {
     console.log("landblockGrid watcher");
-    handleLandblockGrid();
+
+    console.log(layers.grid.landblocks);
+    if (layers.grid.landblocks) {
+      handleLandblockGrid();
+    }
   }
 );
 
@@ -462,7 +491,7 @@ watch(
 
         const iconSize = [10, 10];
 
-        const latlng = L.latLng(newVal.geometry.coordinates);
+        const latlng = new LatLng(newVal.geometry.coordinates);
         layers.features.selectedLocation.clearLayers();
 
         const rect = L.shapeMarker(latlng, {
@@ -478,12 +507,12 @@ watch(
         if (newVal.properties.category == "portal") {
           console.log(newVal.properties);
 
-          const destLatLng = L.latLng([
+          const destLatLng = new LatLng([
             newVal.properties.destination.coordinates.global.y,
             newVal.properties.destination.coordinates.global.x,
           ]);
 
-          let line = L.polyline([latlng, destLatLng], { color: "purple" });
+          let line = new Polyline([latlng, destLatLng], { color: "purple" });
 
           layers.features.selectedLocation.addLayer(line);
         }
@@ -528,7 +557,7 @@ watch(
       //layers.features.targetedPosition.clearLayers();
       console.log(newVal);
       console.log("value found");
-      const latLng = L.latLng([
+      const latLng = new LatLng([
         newVal.coordinates.global.y,
         newVal.coordinates.global.x,
       ]);
@@ -544,7 +573,7 @@ watch(
       //     icon: mapIcons.marker,
       //   });
 
-      let marker = L.circleMarker(latLng, {
+      let marker = new CircleMarker(latLng, {
         color: "#11f30f",
         fillOpacity: 0,
         opacity: 1,
@@ -720,9 +749,11 @@ const drawLayersDebounced = debounce(() => {
 }, 500);
 
 const handleLandblockGrid = () => {
+  console.log("handleLandblockGrid");
   if (derethMapState.value.options.dereth.landblockGrid) {
     //this.layers.landblockHovered.clearLayers();
 
+    console.log(layers.grid.landblocks);
     layers.grid.landblocks.addTo(map.value);
 
     // Check zoom level for cells
@@ -742,25 +773,70 @@ const initMap = () => {
 
   // Set up custom projection
 
-  L.Projection.LonLatCustom = L.extend({}, L.Projection.LonLat, {
-    bounds: L.bounds(mapBounds.value),
+  const LonLatCustom = Object.assign({}, Projection.LonLat, {
+    bounds: new Bounds(mapBounds.value),
   });
 
+  // const LonLatCustom = new (Projection.LonLat.extend({
+  //   bounds: new Bounds(mapBounds.value),
+  // });
+
+  console.log("LonLatCustom");
+  // console.log(LonLatCustom);
+  // console.log(Object.assign({}, new CRS.Simple()));
   const transformScaleFactor = tileSize.value / mapSize.value;
 
-  L.CRS.SimpleCustom = L.extend({}, L.CRS.Simple, {
-    projection: L.Projection.LonLatCustom,
-    transformation: new L.Transformation(
+  // const CRSSimpleCustom = CRS.Simple.extend({
+  //   projection: LonLatCustom,
+  //   transformation: new Transformation(
+  //     transformScaleFactor,
+  //     0,
+  //     -1 * transformScaleFactor,
+  //     0
+  //   ),
+  //   infinite: false,
+  // });
+
+  class SimpleCustom extends CRS.Simple {
+    static projection = LonLatCustom;
+    static transformation = new Transformation(
       transformScaleFactor,
       0,
       -1 * transformScaleFactor,
       0
-    ),
-    infinite: false,
-  });
+    );
+
+    static scale(zoom) {
+      return 2 ** zoom;
+    }
+
+    static zoom(scale) {
+      return Math.log(scale) / Math.LN2;
+    }
+
+    static distance(latlng1, latlng2) {
+      const dx = latlng2.lng - latlng1.lng,
+        dy = latlng2.lat - latlng1.lat;
+
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    static infinite = false;
+  }
+
+  // const CRSSimpleCustom = Object.assign({}, CRS.Simple, {
+  //   projection: LonLatCustom,
+  //   transformation: new Transformation(
+  //     transformScaleFactor,
+  //     0,
+  //     -1 * transformScaleFactor,
+  //     0
+  //   ),
+  //   infinite: false,
+  // });
 
   let mapOptions = {
-    crs: L.CRS.SimpleCustom,
+    crs: SimpleCustom,
     minZoom: minZoom.value,
     maxZoom: maxZoom.value,
     boxZoom: false,
@@ -771,37 +847,39 @@ const initMap = () => {
   };
 
   // CREATE MAP
-  map.value = L.map(mapContainer.value, mapOptions);
+  console.log("Creating map...");
+  map.value = new Map(mapContainer.value, mapOptions);
+
+  console.log(map.value);
 
   // ------------------------------------------------------------------------------
 
   // MAP CONTROLS
 
-  L.control
-    .zoom({
-      position: "bottomright",
-    })
-    .addTo(map.value);
+  new Control.Zoom({
+    position: "bottomright",
+  }).addTo(map.value);
 
   // SET UP LAYERS
 
   // Create featureGroups for all feature layers
   for (const layer in layers.features) {
-    if (layer !== "locations")
-      layers.features[layer] = L.featureGroup().addTo(map.value);
+    if (layer !== "locations") {
+      layers.features[layer] = new FeatureGroup([]);
+      layers.features[layer].addTo(map.value);
+    }
   }
 
-  layers.features.locations = L.markerClusterGroup({
-    maxClusterRadius: 30,
-  }).addTo(map.value);
+  layers.features.locations = new FeatureGroup([]);
+  layers.features.locations.addTo(map.value);
 
-  layers.lootTiers = L.featureGroup();
+  layers.lootTiers = new FeatureGroup([]);
 
   // Set up custom panes
 
   map.value.createPane("canvasGrid");
   map.value.getPane("canvasGrid").style.zIndex = 550;
-  renderers.canvasGrid = L.canvas({ pane: "canvasGrid" });
+  renderers.canvasGrid = new Canvas({ pane: "canvasGrid" });
 
   // Set up tile layers
 
@@ -822,7 +900,7 @@ const initMap = () => {
     tileOptions
   );
 
-  layers.tiles.water = L.tileLayer(
+  layers.tiles.water = new TileLayer(
     DERETH_MAP_TILES_URL + "/land/{z}/{x}/{y}.png",
     waterTileOptions
   );
@@ -844,14 +922,14 @@ const initMap = () => {
     tileOptions
   );
 
-  layers.tiles.land = L.tileLayer(
+  layers.tiles.land = new TileLayer(
     DERETH_MAP_TILES_URL + "/land/{z}/{x}/{y}.png",
     landTileOptions
   );
 
   layers.tiles.land.addTo(map.value);
 
-  layers.tiles.land_raw = L.tileLayer(
+  layers.tiles.land_raw = new TileLayer(
     DERETH_MAP_TILES_URL + "/land_raw/{z}/{x}/{y}.png",
     landTileOptions
   );
@@ -866,12 +944,12 @@ const initMap = () => {
     tileOptions
   );
 
-  layers.tiles.objects = L.tileLayer(
+  layers.tiles.objects = new TileLayer(
     DERETH_MAP_TILES_URL + "/objects/{z}/{x}/{y}.png",
     objectTileOptions
   );
 
-  layers.tiles.objects_raw = L.tileLayer(
+  layers.tiles.objects_raw = new TileLayer(
     DERETH_MAP_TILES_URL + "/objects_raw/{z}/{x}/{y}.png",
     objectTileOptions
   );
@@ -885,22 +963,22 @@ const initMap = () => {
     "text/html"
   );
   const waterSvgEl = waterSvgDoc.getElementsByTagName("svg")[0];
-  layers.impassable.water = L.svgOverlay(waterSvgEl, mapBounds.value);
+  layers.impassable.water = new SVGOverlay(waterSvgEl, mapBounds.value);
 
   const slopesSvgDoc = new DOMParser().parseFromString(
     impassableSlopesSvg,
     "text/html"
   );
   const slopesSvgEl = slopesSvgDoc.getElementsByTagName("svg")[0];
-  layers.impassable.slopes = L.svgOverlay(slopesSvgEl, mapBounds.value);
+  layers.impassable.slopes = new SVGOverlay(slopesSvgEl, mapBounds.value);
 
   // Setup map event handlers
   map.value.on("click", onMapClick);
   map.value.on("moveend", onMapMoveEnd);
   map.value.on("movestart", onMapMoveStart);
-  map.value.on("mousemove", onMapMouseMove);
-  map.value.on("mousedown", onMapMouseDown);
-  map.value.on("mouseup", onMapMouseUp);
+  map.value.on("pointermove", onMapMouseMove);
+  map.value.on("pointerdown", onMapMouseDown);
+  map.value.on("pointerup", onMapMouseUp);
   map.value.on("zoomend", onMapZoomEnd);
   map.value.on("zoomstart", onMapZoomStart);
   map.value.on("resize", onMapResize);
@@ -938,7 +1016,7 @@ const initMap = () => {
 
   if (derethMapState.value.locationPathRadar) {
     const pos = radarToPos(derethMapState.value.locationPathRadar);
-    const latLng = L.latLng([
+    const latLng = new LatLng([
       pos.coordinates.global.y,
       pos.coordinates.global.x,
     ]);
@@ -954,7 +1032,9 @@ const initMap = () => {
 const onMapClick = async (event) => {
   console.log("Function: onMapClick");
 
-  const clickInBounds = L.latLngBounds(mapBounds.value).contains(event.latlng);
+  const clickInBounds = new LatLngBounds(mapBounds.value).contains(
+    event.latlng
+  );
   mapClicked.value = true;
 
   if (derethMapState.value.selectedLocation) {
@@ -1064,7 +1144,7 @@ const onMapMouseMove = (event) => {
     handleLandblockGridHover(latlng);
   }
 
-  let cursorInBounds = L.latLngBounds(mapBounds.value).contains(event.latlng);
+  let cursorInBounds = new LatLngBounds(mapBounds.value).contains(event.latlng);
 
   if (cursorInBounds) {
     derethMapState.value.hoveredPosition = globalToPos(
@@ -1111,15 +1191,15 @@ const onMapReady = async () => {
 
   renderLandblockGrid();
 
-  // lootTiers.features.forEach((feature) => {
-  //   const poly = L.polygon(feature.geometry.coordinates, {
-  //     fillColor: feature.properties.color,
-  //     fillOpacity: 0.8,
-  //     stroke: false,
-  //   });
+  lootTiers.features.forEach((feature) => {
+    const poly = new Polygon(feature.geometry.coordinates, {
+      fillColor: feature.properties.color,
+      fillOpacity: 0.8,
+      stroke: false,
+    });
 
-  //   layers.lootTiers.addLayer(poly);
-  // });
+    layers.lootTiers.addLayer(poly);
+  });
 
   //await getVisibleLocations();
 
@@ -1166,17 +1246,20 @@ const onDatabaseUpdate = () => {
 const renderLandblockGrid = () => {
   console.log("Method: renderLandblockGrid");
 
-  layers.grid.landblocks = L.featureGroup({
+  layers.grid.landblocks = new FeatureGroup([], {
     pane: "canvasGrid",
   });
-  layers.grid.landcells = L.featureGroup({ pane: "canvasGrid" });
+
+  console.log(layers.grid.landblocks);
+
+  layers.grid.landcells = new FeatureGroup([], { pane: "canvasGrid" });
 
   let borderBounds = [
     [0, 0],
     [mapSize.value, mapSize.value],
   ];
 
-  let borderRect = L.rectangle(borderBounds, {
+  let borderRect = new Rectangle(borderBounds, {
     color: "#000000",
     weight: 0.3,
     interactive: false,
@@ -1221,13 +1304,13 @@ const renderLandblockGrid = () => {
       [0, dist],
       [GLOBAL_COORDS_MAX, dist],
     ];
-    L.polyline(latlngsVert, cellOpts).addTo(layers.grid.landcells);
+    new Polyline(latlngsVert, cellOpts).addTo(layers.grid.landcells);
 
     let latlngsHoriz = [
       [dist, 0],
       [dist, GLOBAL_COORDS_MAX],
     ];
-    L.polyline(latlngsHoriz, cellOpts).addTo(layers.grid.landcells);
+    new Polyline(latlngsHoriz, cellOpts).addTo(layers.grid.landcells);
   }
 
   for (let i = 1; i < 255; i++) {
@@ -1239,13 +1322,13 @@ const renderLandblockGrid = () => {
       [0, dist],
       [GLOBAL_COORDS_MAX, dist],
     ];
-    L.polyline(latlngsVert, opts).addTo(layers.grid.landblocks);
+    new Polyline(latlngsVert, opts).addTo(layers.grid.landblocks);
 
     let latlngsHoriz = [
       [dist, 0],
       [dist, GLOBAL_COORDS_MAX],
     ];
-    L.polyline(latlngsHoriz, opts).addTo(layers.grid.landblocks);
+    new Polyline(latlngsHoriz, opts).addTo(layers.grid.landblocks);
   }
 
   borderRect.addTo(layers.grid.landblocks);
@@ -1270,7 +1353,7 @@ function createLandblockRect(position, style) {
     fillColor: "#fff",
     fillOpacity: 0.2,
   };
-  let lbRect = L.rectangle(lbRectBounds, styleObj);
+  let lbRect = new Rectangle(lbRectBounds, styleObj);
 
   return lbRect;
 }
@@ -1289,7 +1372,7 @@ const createLandcellRect = (position) => {
 
   let cellRectBounds = [cellRectSW, cellRectNE];
 
-  let cellRect = L.rectangle(cellRectBounds, {
+  let cellRect = new Rectangle(cellRectBounds, {
     stroke: false,
     interactive: false,
     fillColor: "#000",
@@ -1312,7 +1395,7 @@ const handleLandblockGridHover = (latlng) => {
     console.log(error);
   }
 
-  let cursorInBounds = L.latLngBounds(mapBounds.value).contains(latlng);
+  let cursorInBounds = new LatLngBounds(mapBounds.value).contains(latlng);
 
   if (
     derethMapState.value.options.dereth.landblockGrid &&
