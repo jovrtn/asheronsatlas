@@ -14,6 +14,7 @@ import L, {
   Polygon,
   Polyline,
   Rectangle,
+  Point,
   Popup,
   Icon,
   LatLng,
@@ -27,6 +28,11 @@ import L, {
   Transformation,
   LatLngBounds,
 } from "leaflet";
+import "leaflet-svg-shape-markers";
+import "leaflet.markercluster";
+import "~/assets/js/leaflet-v1-polyfill.js";
+
+applyAllPolyfills();
 
 import { orderBy, debounce } from "lodash-es";
 
@@ -57,10 +63,11 @@ import {
   DERETH_MAP_TILES_URL,
 } from "@/common/constants.js";
 
+let map;
 const route = useRoute();
 const router = useRouter();
-// const store = useStore();
-const mapContainer = ref(null);
+
+const mapContainer = useTemplateRef("mapContainer");
 const locationClicked = ref(false);
 const mapClicked = ref(false);
 const mapMouseDown = ref(false);
@@ -71,7 +78,6 @@ const mapPadding = ref(4000);
 const currentZoom = ref(0);
 const minZoom = ref(DERETH_MAP_MIN_ZOOM);
 const maxZoom = ref(DERETH_MAP_MAX_ZOOM);
-const map = ref(null);
 const mapSize = ref(GLOBAL_COORDS_MAX);
 const tileSize = ref(DERETH_MAP_TILE_SIZE);
 const mapBoundingRect = ref(null);
@@ -271,32 +277,42 @@ watch(route, (newVal) => {
 watch(
   () => appState.value.isSidebarOpen,
   async (newVal) => {
-    if (map.value) {
+    if (map) {
       console.log("invalidating size");
 
       let oldBoundingRect = mapBoundingRect.value;
 
       //let offsetX = offsetX * 2;
 
-      // mapPixelOrigin.value = map.value.getPixelOrigin();
-
-      const oldSize = mapContainerSize.value;
+      // mapPixelOrigin.value = map.getPixelOrigin();
 
       await nextTick();
 
-      let newBoundingRect = map.value.getContainer().getBoundingClientRect();
+      let newBoundingRect = map.getContainer().getBoundingClientRect();
+
+      console.log("oldBoundingRect");
+      console.log(oldBoundingRect);
+      console.log("newBoundingRect");
+      console.log(newBoundingRect);
 
       let offsetX = newBoundingRect.left - oldBoundingRect.left;
       let offsetY = newBoundingRect.top - oldBoundingRect.top;
 
       ////    this.map.getContainer().getBoundingClientRect();
 
-      let offset = L.point(offsetX, offsetY);
+      let offset = new Point(newBoundingRect.left - oldBoundingRect, 0);
 
-      // const newPixelOrigin = map.value.getPixelOrigin();
+      // const newPixelOrigin = map.getPixelOrigin();
       // const offset = newPixelOrigin.subtract(oldPixelOrigin);
+      // map.invalidateSize(false);
 
-      // map.value.panBy(offset, { animate: false });
+      const zoom = map.getZoom();
+
+      map.panBy(offset, { animate: false });
+
+      map.invalidateSize({ pan: false, animate: false });
+
+      // map.invalidateSize();
 
       // this._sizeChanged = true;
       // this._lastCenter = null;
@@ -304,33 +320,33 @@ watch(
       // const oldSize = mapContainerSize.value;
       // console.log(oldSize);
 
-      // const newSize = map.value.getSize(),
+      // const newSize = map.getSize(),
       //   oldCenter = oldSize.divideBy(2).round(),
       //   newCenter = newSize.divideBy(2).round(),
       //   offset = oldCenter.subtract(newCenter);
 
-      // map.value._rawPanBy(offset);
+      // map._rawPanBy(offset);
 
-      // map.value.fire("resize", {
+      // map.fire("resize", {
       //   oldSize,
       //   newSize,
       // });
 
-      // map.value._sizeChanged = true;
+      // map._sizeChanged = true;
 
       // console.log(newSize);
 
       // mapContainerSize.value = newSize;
-      // mapBoundingRect.value = newBoundingRect;
+      mapBoundingRect.value = newBoundingRect;
 
-      // const newSize = map.value.getSize();
+      // const newSize = map.getSize();
 
-      // map.value.fire("resize", {
+      // map.fire("resize", {
       //   oldSize,
       //   newSize,
       // });
 
-      // map.value.invalidateSize(false);
+      // map.invalidateSize({ pan: false });
     }
   }
 );
@@ -354,10 +370,10 @@ watch(
 
     if (layers.features.locations) {
       if (newVal) {
-        layers.features.locations.addTo(map.value);
+        layers.features.locations.addTo(map);
         await getPlayerLocations();
       } else {
-        layers.features.locations.removeFrom(map.value);
+        layers.features.locations.removeFrom(map);
         derethMapState.value.locations = [];
       }
     }
@@ -377,10 +393,10 @@ watch(
 
     if (layers.features.landblocksActive) {
       if (newVal) {
-        layers.features.landblocksActive.addTo(map.value);
+        layers.features.landblocksActive.addTo(map);
         await getActiveLandblocks();
       } else {
-        layers.features.landblocksActive.removeFrom(map.value);
+        layers.features.landblocksActive.removeFrom(map);
         derethMapState.value.landblocksActive = [];
       }
     }
@@ -484,7 +500,7 @@ watch(
       if (newVal.geometry.type == "Point") {
         if (!locationClicked.value) {
           console.log("Location is a point");
-          map.value.panTo(newVal.geometry.coordinates);
+          map.panTo(newVal.geometry.coordinates);
         }
 
         // layers.features.selectedLocation.addLayer(poly);
@@ -528,7 +544,7 @@ watch(
         layers.features.selectedLocation.addLayer(poly);
 
         const bounds = poly.getBounds();
-        map.value.fitBounds(bounds, { noMoveStart: true });
+        map.fitBounds(bounds, { noMoveStart: true });
       }
 
       locationClicked.value = false;
@@ -563,7 +579,7 @@ watch(
       ]);
 
       if (derethMapState.value.moveMapOnPathChange) {
-        map.value.panTo(latLng, { noMoveStart: true });
+        map.panTo(latLng, { noMoveStart: true });
       }
 
       console.log("mapIcons");
@@ -616,8 +632,8 @@ const onLocationClick = async (event) => {
   //   const topRightX = containerPoint.x + iconSize[1];
   //   const topRightY = containerPoint.y + iconSize[1];
 
-  //   const botLeft = map.value.containerPointToLatLng(L.point([botLeftX, botLeftY]));
-  //   const topRight = map.value.containerPointToLatLng(L.point([topRightX, topRightY]));
+  //   const botLeft = map.containerPointToLatLng(L.point([botLeftX, botLeftY]));
+  //   const topRight = map.containerPointToLatLng(L.point([topRightX, topRightY]));
 
   //     console.log(botLeft);
   //     console.log(topRight);
@@ -716,14 +732,14 @@ const drawLayers = () => {
       )
   );
 
-  console.log("layersToRemove");
-  console.log(layersToRemove);
+  // console.log("layersToRemove");
+  // console.log(layersToRemove);
 
-  console.log("layersToUpdate");
-  console.log(layersToUpdate);
+  // console.log("layersToUpdate");
+  // console.log(layersToUpdate);
 
-  console.log("layersToAdd");
-  console.log(layersToAdd);
+  // console.log("layersToAdd");
+  // console.log(layersToAdd);
 
   // Have array of all data locations that need to appear
   // Scan currentLayers, get all layers that have IDs in the data source = layersToUpdate
@@ -754,16 +770,16 @@ const handleLandblockGrid = () => {
     //this.layers.landblockHovered.clearLayers();
 
     console.log(layers.grid.landblocks);
-    layers.grid.landblocks.addTo(map.value);
+    layers.grid.landblocks.addTo(map);
 
     // Check zoom level for cells
 
     if (currentZoom.value >= 7) {
-      layers.grid.landcells.addTo(map.value);
+      layers.grid.landcells.addTo(map);
     }
   } else {
-    layers.grid.landblocks.removeFrom(map.value);
-    layers.grid.landcells.removeFrom(map.value);
+    layers.grid.landblocks.removeFrom(map);
+    layers.grid.landcells.removeFrom(map);
     layers.features.landblockHovered.clearLayers();
   }
 };
@@ -777,25 +793,7 @@ const initMap = () => {
     bounds: new Bounds(mapBounds.value),
   });
 
-  // const LonLatCustom = new (Projection.LonLat.extend({
-  //   bounds: new Bounds(mapBounds.value),
-  // });
-
-  console.log("LonLatCustom");
-  // console.log(LonLatCustom);
-  // console.log(Object.assign({}, new CRS.Simple()));
   const transformScaleFactor = tileSize.value / mapSize.value;
-
-  // const CRSSimpleCustom = CRS.Simple.extend({
-  //   projection: LonLatCustom,
-  //   transformation: new Transformation(
-  //     transformScaleFactor,
-  //     0,
-  //     -1 * transformScaleFactor,
-  //     0
-  //   ),
-  //   infinite: false,
-  // });
 
   class SimpleCustom extends CRS.Simple {
     static projection = LonLatCustom;
@@ -805,35 +803,8 @@ const initMap = () => {
       -1 * transformScaleFactor,
       0
     );
-
-    static scale(zoom) {
-      return 2 ** zoom;
-    }
-
-    static zoom(scale) {
-      return Math.log(scale) / Math.LN2;
-    }
-
-    static distance(latlng1, latlng2) {
-      const dx = latlng2.lng - latlng1.lng,
-        dy = latlng2.lat - latlng1.lat;
-
-      return Math.sqrt(dx * dx + dy * dy);
-    }
-
     static infinite = false;
   }
-
-  // const CRSSimpleCustom = Object.assign({}, CRS.Simple, {
-  //   projection: LonLatCustom,
-  //   transformation: new Transformation(
-  //     transformScaleFactor,
-  //     0,
-  //     -1 * transformScaleFactor,
-  //     0
-  //   ),
-  //   infinite: false,
-  // });
 
   let mapOptions = {
     crs: SimpleCustom,
@@ -848,9 +819,9 @@ const initMap = () => {
 
   // CREATE MAP
   console.log("Creating map...");
-  map.value = new Map(mapContainer.value, mapOptions);
+  map = new Map(mapContainer.value, mapOptions);
 
-  console.log(map.value);
+  console.log(map);
 
   // ------------------------------------------------------------------------------
 
@@ -858,7 +829,7 @@ const initMap = () => {
 
   new Control.Zoom({
     position: "bottomright",
-  }).addTo(map.value);
+  }).addTo(map);
 
   // SET UP LAYERS
 
@@ -866,20 +837,20 @@ const initMap = () => {
   for (const layer in layers.features) {
     if (layer !== "locations") {
       layers.features[layer] = new FeatureGroup([]);
-      layers.features[layer].addTo(map.value);
+      layers.features[layer].addTo(map);
     }
   }
 
-  layers.features.locations = new FeatureGroup([]);
-  layers.features.locations.addTo(map.value);
+  layers.features.locations = L.markerClusterGroup();
+  layers.features.locations.addTo(map);
 
   layers.lootTiers = new FeatureGroup([]);
 
   // Set up custom panes
 
-  map.value.createPane("canvasGrid");
-  map.value.getPane("canvasGrid").style.zIndex = 550;
-  renderers.canvasGrid = new Canvas({ pane: "canvasGrid" });
+  map.createPane("canvasGrid");
+  map.getPane("canvasGrid").style.zIndex = 550;
+  renderers.canvasGrid = new Canvas({ pane: "canvasGrid", continuous: true });
 
   // Set up tile layers
 
@@ -910,7 +881,7 @@ const initMap = () => {
     return `${DERETH_MAP_TILES_URL}/water/${zoom}/tile.png`;
   };
 
-  layers.tiles.water.addTo(map.value);
+  layers.tiles.water.addTo(map);
 
   const landTileOptions = Object.assign(
     {
@@ -927,7 +898,7 @@ const initMap = () => {
     landTileOptions
   );
 
-  layers.tiles.land.addTo(map.value);
+  layers.tiles.land.addTo(map);
 
   layers.tiles.land_raw = new TileLayer(
     DERETH_MAP_TILES_URL + "/land_raw/{z}/{x}/{y}.png",
@@ -954,7 +925,7 @@ const initMap = () => {
     objectTileOptions
   );
 
-  layers.tiles.objects_raw.addTo(map.value);
+  layers.tiles.objects_raw.addTo(map);
 
   // Set up impassable terrain layers
 
@@ -973,15 +944,15 @@ const initMap = () => {
   layers.impassable.slopes = new SVGOverlay(slopesSvgEl, mapBounds.value);
 
   // Setup map event handlers
-  map.value.on("click", onMapClick);
-  map.value.on("moveend", onMapMoveEnd);
-  map.value.on("movestart", onMapMoveStart);
-  map.value.on("pointermove", onMapMouseMove);
-  map.value.on("pointerdown", onMapMouseDown);
-  map.value.on("pointerup", onMapMouseUp);
-  map.value.on("zoomend", onMapZoomEnd);
-  map.value.on("zoomstart", onMapZoomStart);
-  map.value.on("resize", onMapResize);
+  map.on("click", onMapClick);
+  map.on("moveend", onMapMoveEnd);
+  map.on("movestart", onMapMoveStart);
+  map.on("pointermove", onMapMouseMove);
+  map.on("pointerdown", onMapMouseDown);
+  map.on("pointerup", onMapMouseUp);
+  map.on("zoomend", onMapZoomEnd);
+  map.on("zoomstart", onMapZoomStart);
+  map.on("resize", onMapResize);
 
   //   console.log(this.mapLocationPath);
 
@@ -1021,12 +992,12 @@ const initMap = () => {
       pos.coordinates.global.x,
     ]);
 
-    map.value.setView(latLng, derethMapState.value.locationPathZoom || 4);
+    map.setView(latLng, derethMapState.value.locationPathZoom || 4);
   } else {
-    map.value.fitBounds(mapBounds.value);
+    map.fitBounds(mapBounds.value);
   }
 
-  map.value.whenReady(onMapReady);
+  map.whenReady(onMapReady);
 };
 
 const onMapClick = async (event) => {
@@ -1061,7 +1032,7 @@ const onMapClick = async (event) => {
 
       derethMapState.value.moveMapOnPathChange = false;
       derethMapState.value.targetedPosition = clickedPosition;
-      derethMapState.value.targetedZoom = map.value.getZoom();
+      derethMapState.value.targetedZoom = map.getZoom();
       //derethMapState.value.searchTerm = clickedPosition.coordinates.radar.formatted;
       //derethMapState.value.moveMapOnPathChange = true;
     }
@@ -1069,8 +1040,8 @@ const onMapClick = async (event) => {
 };
 
 const onMapMoveEnd = async () => {
-  currentZoom.value = map.value.getZoom();
-  const mapCenter = map.value.getCenter();
+  currentZoom.value = map.getZoom();
+  const mapCenter = map.getCenter();
   console.log(currentZoom.value, "Current zoom: ");
 
   if (!isInitialLoad.value) {
@@ -1084,7 +1055,7 @@ const onMapMoveEnd = async () => {
 
     const radarCoordString = `@${movedToPosition.coordinates.radar.formatted
       .split(", ")
-      .join(",")},${map.value.getZoom()}Z`;
+      .join(",")},${map.getZoom()}Z`;
 
     console.log(movedToPosition);
 
@@ -1094,7 +1065,7 @@ const onMapMoveEnd = async () => {
         query: {
           x: movedToPosition.coordinates.radar.decimal[1].toFixed(2),
           y: movedToPosition.coordinates.radar.decimal[0].toFixed(2),
-          z: map.value.getZoom(),
+          z: map.getZoom(),
         },
       },
       {
@@ -1109,7 +1080,7 @@ const onMapMoveEnd = async () => {
     //   query: {
     //     x: movedToPosition.coordinates.radar.decimal[1].toFixed(2),
     //     y: movedToPosition.coordinates.radar.decimal[0].toFixed(2),
-    //     z: map.value.getZoom(),
+    //     z: map.getZoom(),
     //   },
     // });
   }
@@ -1162,14 +1133,14 @@ const onMapZoomStart = async (event) => {
 };
 
 const onMapZoomEnd = async (event) => {
-  currentZoom.value = map.value.getZoom();
+  currentZoom.value = map.getZoom();
   //currentZoom.value = currentZoom;
 
   if (derethMapState.value.options.dereth.landblockGrid) {
     if (currentZoom.value >= 7) {
-      layers.grid.landcells.addTo(map.value);
+      layers.grid.landcells.addTo(map);
     } else {
-      layers.grid.landcells.removeFrom(map.value);
+      layers.grid.landcells.removeFrom(map);
     }
   }
 };
@@ -1177,9 +1148,9 @@ const onMapZoomEnd = async (event) => {
 const onMapResize = () => {
   console.log("Method: onMapResize");
 
-  // mapPixelOrigin.value = map.value.getPixelOrigin();
+  // mapPixelOrigin.value = map.getPixelOrigin();
 
-  mapContainerSize.value = map.value.getSize();
+  // mapContainerSize.value = map.getSize();
 };
 
 const onMapReady = async () => {
@@ -1208,7 +1179,7 @@ const onMapReady = async () => {
   //     fillOpacity: 0.8,
   //     stroke: false,
   //   });
-  //   poly.addTo(map.value);
+  //   poly.addTo(map);
 
   // regionCells.features.forEach((feature) => {
 
@@ -1216,25 +1187,25 @@ const onMapReady = async () => {
 
   // spawnTest.features.forEach((feature) => {
   //   const poly = L.polygon(feature.geometry.coordinates, { fillColor: 'orange', fillOpacity: 0.8, stroke: false });
-  //   poly.addTo(map.value);
+  //   poly.addTo(map);
   // });
 
   //  settlementRegions.features.forEach((feature) => {
   //   const poly = L.polygon(feature.geometry.coordinates, { fillColor: 'orange', fillOpacity: 0.8, stroke: false });
-  //   poly.addTo(map.value);
+  //   poly.addTo(map);
   // });
 
   derethMapState.value.derethMapLoaded = true;
 
-  mapBoundingRect.value = map.value.getContainer().getBoundingClientRect();
-  // mapPixelOrigin.value = map.value.getPixelOrigin();
+  mapBoundingRect.value = map.getContainer().getBoundingClientRect();
+  // mapPixelOrigin.value = map.getPixelOrigin();
 
-  mapContainerSize.value = map.value.getSize();
+  mapContainerSize.value = map.getSize();
 };
 
 const getVisibleLocations = async () => {
-  const currentZoom = map.value.getZoom();
-  const currentBoundsPad = map.value.getBounds().pad(0.25);
+  const currentZoom = map.getZoom();
+  const currentBoundsPad = map.getBounds().pad(0.25);
   const bbox = currentBoundsPad.toBBoxString();
   return await getLocations(currentZoom, bbox);
 };
@@ -1248,11 +1219,17 @@ const renderLandblockGrid = () => {
 
   layers.grid.landblocks = new FeatureGroup([], {
     pane: "canvasGrid",
+    interactive: false,
+    renderer: renderers.canvasGrid,
   });
 
   console.log(layers.grid.landblocks);
 
-  layers.grid.landcells = new FeatureGroup([], { pane: "canvasGrid" });
+  layers.grid.landcells = new FeatureGroup([], {
+    pane: "canvasGrid",
+    interactive: false,
+    renderer: renderers.canvasGrid,
+  });
 
   let borderBounds = [
     [0, 0],
@@ -1452,9 +1429,9 @@ const toggleLayerVisibility = (option, layers) => {
   console.log("toggleLayerVisibility");
   console.log(option);
   if (option) {
-    layers.forEach((layer) => layer.addTo(map.value));
+    layers.forEach((layer) => layer.addTo(map));
   } else {
-    layers.forEach((layer) => layer.removeFrom(map.value));
+    layers.forEach((layer) => layer.removeFrom(map));
   }
 };
 

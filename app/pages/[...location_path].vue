@@ -1,6 +1,6 @@
 <template>
   <div class="h-screen relative flex items-stretch justify-stretch">
-    <div class="bg-red-500 w-96" v-if="appState.isSidebarOpen">Sidebar</div>
+    <div class="bg-red-500 w-82" v-if="appState.isSidebarOpen">Sidebar</div>
     <div id="map" class="relative flex-1">
       <ClientOnly>
         <MapsDereth
