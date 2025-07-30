@@ -10,10 +10,11 @@ import { orderBy, debounce } from "lodash-es";
 console.log("DERETH MAP SETUP");
 import slugify from "slugify";
 const { appState } = useAppState();
-const { derethMapState, getLocations } = useDerethMapState();
+const { derethMapState, getPlayerLocations, getActiveLandblocks } =
+  useDerethMapState();
 // import { useStore } from "@/store";
 import * as mapIcons from "@/common/mapIcons.js";
-import { globalToPos, radarToPos } from "@asherondb/ac-position";
+import { globalToPos, radarToPos, locToPos } from "@asherondb/ac-position";
 import impassableWaterSvg from "@/assets/img/map/impassable.water.svg?raw";
 import impassableSlopesSvg from "@/assets/img/map/impassable.slopes.svg?raw";
 import { useRoute, useRouter } from "vue-router";
@@ -64,6 +65,7 @@ const layers = reactive({
     landblockGridFeatures: null,
     landblockCellGrid: null,
     landblockLayerTest: null,
+    landblocksActive: null,
     cellLayerTest: null,
     route: null,
     spawns: null,
@@ -245,6 +247,80 @@ watch(
   async (newVal, oldVal) => {
     console.log("landblockGrid watcher");
     handleLandblockGrid();
+  }
+);
+
+watch(
+  () => derethMapState.value.options.dereth.layers.players,
+  async (newVal, oldVal) => {
+    console.log("landblockGrid watcher");
+
+    if (layers.features.locations) {
+      if (newVal) {
+        layers.features.locations.addTo(map.value);
+        await getPlayerLocations();
+      } else {
+        layers.features.locations.removeFrom(map.value);
+        derethMapState.value.locations = [];
+      }
+    }
+
+    if (newVal) {
+    } else {
+    }
+    // Enable players
+    //handleLandblockGrid();
+  }
+);
+
+watch(
+  () => derethMapState.value.options.dereth.activeLandblocks,
+  async (newVal, oldVal) => {
+    console.log("landblockGrid watcher");
+
+    if (layers.features.landblocksActive) {
+      if (newVal) {
+        layers.features.landblocksActive.addTo(map.value);
+        await getActiveLandblocks();
+      } else {
+        layers.features.landblocksActive.removeFrom(map.value);
+        derethMapState.value.landblocksActive = [];
+      }
+    }
+  }
+);
+
+watch(
+  () => derethMapState.value.activeLandblocks,
+  async (newVal, oldVal) => {
+    console.log("active landblock water");
+    if (layers.features.landblocksActive) {
+      layers.features.landblocksActive.clearLayers();
+
+      console.log(newVal);
+
+      for (const lb of newVal) {
+        const locString = `${lb.id}0000 [0 0 0] -1 0 0 0`;
+
+        console.log(locString);
+        const pos = locToPos(locString);
+
+        const lbColors = {
+          Permaload: "#030bfc",
+          Dormant: "#f4fc03",
+          Active: "#66FF00",
+        };
+        const style = {
+          stroke: false,
+          interactive: false,
+          fillColor: lbColors[lb.Status],
+          fillOpacity: 0.7,
+        };
+
+        const lbRect = createLandblockRect(pos, style);
+        layers.features.landblocksActive.addLayer(lbRect);
+      }
+    }
   }
 );
 
@@ -589,6 +665,7 @@ const handleLandblockGrid = () => {
   } else {
     layers.grid.landblocks.removeFrom(map.value);
     layers.grid.landcells.removeFrom(map.value);
+    layers.features.landblockHovered.clearLayers();
   }
 };
 
@@ -851,7 +928,7 @@ const onMapMoveEnd = async () => {
   if (!isInitialLoad.value) {
     //await getVisibleLocations();
 
-    await getLocations();
+    // await getLocations();
 
     derethMapState.value.moveMapOnPathChange = false;
 
@@ -1024,7 +1101,7 @@ const renderLandblockGrid = () => {
 
   let borderRect = L.rectangle(borderBounds, {
     color: "#000000",
-    weight: 0.8,
+    weight: 0.3,
     interactive: false,
     pane: "canvasGrid",
     renderer: renderers.canvasGrid,
@@ -1037,7 +1114,7 @@ const renderLandblockGrid = () => {
 
   let opts = {
     color: "#000000",
-    weight: 0.8,
+    weight: 0.3,
     pane: "canvasGrid",
     renderer: renderers.canvasGrid,
     interactive: false,
@@ -1051,7 +1128,7 @@ const renderLandblockGrid = () => {
 
   let cellOpts = {
     color: "#000000",
-    weight: 0.6,
+    weight: 0.3,
     pane: "canvasGrid",
     renderer: renderers.canvasGrid,
     interactive: false,
@@ -1097,7 +1174,7 @@ const renderLandblockGrid = () => {
   borderRect.addTo(layers.grid.landblocks);
 };
 
-const createLandblockRect = (position, style) => {
+function createLandblockRect(position, style) {
   let lbSize = 255;
   let width = mapSize.value / lbSize;
   let height = mapSize.value / lbSize;
@@ -1119,7 +1196,7 @@ const createLandblockRect = (position, style) => {
   let lbRect = L.rectangle(lbRectBounds, styleObj);
 
   return lbRect;
-};
+}
 
 const createLandcellRect = (position) => {
   const cellLength = CELL_LENGTH;
@@ -1170,18 +1247,18 @@ const handleLandblockGridHover = (latlng) => {
     let lbRect = createLandblockRect(position);
     let cellRect = createLandcellRect(position);
 
-    cellRect.bindTooltip(position.objCellIdHex, {
-      sticky: true,
-      direction: "right",
-      className: "landblock-tooltip",
-    });
+    // cellRect.bindTooltip(position.objCellIdHex, {
+    //   sticky: true,
+    //   direction: "right",
+    //   className: "landblock-tooltip",
+    // });
 
     //.bindTooltip('Landblock ' + lbHex, { permanent: true, direction: 'right', offset: L.point(50,0) }).openTooltip()
 
     layers.features.landblockHovered.addLayer(lbRect);
     layers.features.landblockHovered.addLayer(cellRect);
 
-    cellRect.openTooltip();
+    // cellRect.openTooltip();
   }
 
   if (!cursorInBounds || !derethMapState.value.options.dereth.landblockGrid) {

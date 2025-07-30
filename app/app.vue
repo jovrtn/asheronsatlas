@@ -9,11 +9,45 @@
 </template>
 
 <script setup lang="ts">
-const { getLocations, derethMapState } = useDerethMapState();
+const { derethMapState, getActiveLandblocks, getPlayerLocations } =
+  useDerethMapState();
 const { appState } = useAppState();
 
-await getLocations();
+// await getLocations();
 const route = useRoute();
+
+let activeLandblockInterval;
+let playerLocationsInterval;
+
+if (derethMapState.value.options.dereth.layers.players) {
+  await getPlayerLocations();
+}
+
+watch(
+  () => derethMapState.value.options.dereth.activeLandblocks,
+  (newVal) => {
+    if (newVal) {
+      activeLandblockInterval = setInterval(async () => {
+        getActiveLandblocks();
+      }, 30000);
+    } else {
+      if (activeLandblockInterval) clearInterval(activeLandblockInterval);
+    }
+  }
+);
+
+watch(
+  () => derethMapState.value.options.dereth.layers.players,
+  (newVal) => {
+    if (newVal) {
+      playerLocationsInterval = setInterval(async () => {
+        getPlayerLocations();
+      }, 5000);
+    } else {
+      if (playerLocationsInterval) clearInterval(playerLocationsInterval);
+    }
+  }
+);
 
 watch(
   () => route.params.location_path,
@@ -53,9 +87,18 @@ watch(
 
 onMounted(() => {
   setInterval(async () => {
-    await getLocations();
-  }, 30000);
+    console.log("app.vue fetch interval");
+
+    if (derethMapState.value.options.dereth.layers.players) {
+      await getPlayerLocations();
+    }
+
+    if (derethMapState.value.options.dereth.activeLandblocks) {
+      await getActiveLandblocks();
+    }
+  }, 5000);
 });
+
 useHead({
   title: "Asheron's Atlas",
 });

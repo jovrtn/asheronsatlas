@@ -29,7 +29,10 @@
 
           <!-- <Search class="pointer-events-auto z-50" /> -->
         </div>
-        <div class="flex-1">
+        <div
+          class="flex-1 text-white p-3 flex items-start justify-end"
+          id="controls"
+        >
           <!-- <ControlBar class="pointer-events-auto" /> -->
         </div>
       </div>

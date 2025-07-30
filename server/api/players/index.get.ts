@@ -24,11 +24,11 @@ export default defineEventHandler(async (event) => {
   // const playerFiles = [filePath1, filePath2];
 
   try {
-    // const nextIndex = fileIndex === 0 ? 1 : 0;
-    // const data = readFileSync(playerFiles[nextIndex], "utf-8");
-    // fileIndex = nextIndex;
-
+    const nextIndex = fileIndex === 0 ? 1 : 0;
     const data = readFileSync(filePath1, "utf-8");
+    fileIndex = nextIndex;
+
+    // const data = readFileSync(filePath1, "utf-8");
 
     // "Type": "Player",
     // "LocationName": "Dominator",

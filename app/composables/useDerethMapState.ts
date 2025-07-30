@@ -35,12 +35,15 @@ const stateDefault = {
         impassableTerrain: false,
         landscapeObjects: true,
         developmentRegions: false,
+        players: true,
       },
+      activeLandblocks: false,
       landblockGrid: false,
     },
     enableMarkers: true,
   },
   playerLocations: [],
+  activeLandblocks: [],
 };
 
 export const useDerethMapState = () => {
@@ -48,13 +51,20 @@ export const useDerethMapState = () => {
     cloneDeep(stateDefault)
   );
 
-  const fetchPlayerLocations = async () => {
+  const getPlayerLocations = async () => {
     try {
       const response = await $fetch("/api/players");
+      derethMapState.value.playerLocations = response;
       derethMapState.value.locations = response;
     } catch {}
   };
 
+  const getActiveLandblocks = async () => {
+    try {
+      const response = await $fetch("/api/landblocks");
+      derethMapState.value.activeLandblocks = response;
+    } catch {}
+  };
   const getLocations = async (zoom: number, bbox) => {
     // return new Promise(async (resolve, reject) => {
     //   try {
@@ -72,8 +82,12 @@ export const useDerethMapState = () => {
     //     reject();
     //   }
     // });
-    return fetchPlayerLocations();
   };
 
-  return { derethMapState, fetchPlayerLocations, getLocations };
+  return {
+    derethMapState,
+    getLocations,
+    getActiveLandblocks,
+    getPlayerLocations,
+  };
 };
