@@ -1,6 +1,7 @@
 <template>
-  <div class="h-screen relative">
-    <div id="map" class="h-full z-30">
+  <div class="h-screen relative flex items-stretch justify-stretch">
+    <div class="bg-red-500 w-96" v-if="appState.isSidebarOpen">Sidebar</div>
+    <div id="map" class="relative flex-1">
       <ClientOnly>
         <MapsDereth
           v-show="visibleMap === 'DERETH'"
@@ -33,6 +34,12 @@
           class="flex-1 text-white p-3 flex items-start justify-end"
           id="controls"
         >
+          <UButton
+            size="xl"
+            @click="appState.isSidebarOpen = !appState.isSidebarOpen"
+            class="pointer-events-auto"
+            >Toggle Sidebar</UButton
+          >
           <!-- <ControlBar class="pointer-events-auto" /> -->
         </div>
       </div>
@@ -51,6 +58,8 @@
 
 <script setup lang="ts">
 const visibleMap = ref("DERETH");
+
+const { appState } = useAppState();
 // import { useStore } from "@/store";
 // import { storeToRefs } from "pinia";
 

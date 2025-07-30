@@ -51,6 +51,9 @@ const maxZoom = ref(DERETH_MAP_MAX_ZOOM);
 const map = ref(null);
 const mapSize = ref(GLOBAL_COORDS_MAX);
 const tileSize = ref(DERETH_MAP_TILE_SIZE);
+const mapBoundingRect = ref(null);
+const mapContainerSize = ref(null);
+const mapPixelOrigin = ref(null);
 
 const layers = reactive({
   features: {
@@ -241,6 +244,71 @@ watch(route, (newVal) => {
   //   routeValidationHandler(newVal.params.locationPath);
   // }
 });
+
+watch(
+  () => appState.value.isSidebarOpen,
+  async (newVal) => {
+    if (map.value) {
+      console.log("invalidating size");
+
+      let oldBoundingRect = mapBoundingRect.value;
+
+      //let offsetX = offsetX * 2;
+
+      // mapPixelOrigin.value = map.value.getPixelOrigin();
+
+      const oldSize = mapContainerSize.value;
+
+      await nextTick();
+
+      let newBoundingRect = map.value.getContainer().getBoundingClientRect();
+
+      let offsetX = newBoundingRect.left - oldBoundingRect.left;
+      let offsetY = newBoundingRect.top - oldBoundingRect.top;
+
+      ////    this.map.getContainer().getBoundingClientRect();
+
+      let offset = L.point(offsetX, offsetY);
+
+      // const newPixelOrigin = map.value.getPixelOrigin();
+      // const offset = newPixelOrigin.subtract(oldPixelOrigin);
+
+      map.value.panBy(offset, { animate: false });
+
+      // this._sizeChanged = true;
+      // this._lastCenter = null;
+
+      // const oldSize = mapContainerSize.value;
+      // console.log(oldSize);
+
+      // const newSize = map.value.getSize(),
+      //   oldCenter = oldSize.divideBy(2).round(),
+      //   newCenter = newSize.divideBy(2).round(),
+      //   offset = oldCenter.subtract(newCenter);
+
+      // map.value._rawPanBy(offset);
+
+      // map.value.fire("resize", {
+      //   oldSize,
+      //   newSize,
+      // });
+
+      map.value._sizeChanged = true;
+
+      console.log(newSize);
+
+      // mapContainerSize.value = newSize;
+      mapBoundingRect.value = newBoundingRect;
+
+      const newSize = map.value.getSize();
+
+      map.value.fire("resize", {
+        oldSize,
+        newSize,
+      });
+    }
+  }
+);
 
 watch(
   () => derethMapState.value.options.dereth.landblockGrid,
@@ -1028,6 +1096,10 @@ const onMapZoomEnd = async (event) => {
 
 const onMapResize = () => {
   console.log("Method: onMapResize");
+
+  // mapPixelOrigin.value = map.value.getPixelOrigin();
+
+  mapContainerSize.value = map.value.getSize();
 };
 
 const onMapReady = async () => {
@@ -1073,6 +1145,11 @@ const onMapReady = async () => {
   // });
 
   derethMapState.value.derethMapLoaded = true;
+
+  mapBoundingRect.value = map.value.getContainer().getBoundingClientRect();
+  // mapPixelOrigin.value = map.value.getPixelOrigin();
+
+  mapContainerSize.value = map.value.getSize();
 };
 
 const getVisibleLocations = async () => {
