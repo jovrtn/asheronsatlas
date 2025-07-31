@@ -1001,17 +1001,37 @@ const initMap = () => {
 
   // }
 
-  if (derethMapState.value.locationPathRadar) {
-    const pos = radarToPos(derethMapState.value.locationPathRadar);
-    const latLng = new LatLng([
-      pos.coordinates.global.y,
-      pos.coordinates.global.x,
-    ]);
+  if (route.query && route.query.x && route.query.y && route.query.z) {
+    const x =
+      Math.sign(route.query.x) < 0
+        ? `${Math.abs(route.query.x)}w`
+        : `${Math.abs(route.query.x)}e`;
+    const y =
+      Math.sign(route.query.y) < 0
+        ? `${Math.abs(route.query.y)}s`
+        : `${Math.abs(route.query.y)}n`;
 
-    map.setView(latLng, derethMapState.value.locationPathZoom || 4);
+    const routeQueryPos = radarToPos(`${y}, ${x}`);
+    const routeLatLng = new LatLng(
+      routeQueryPos.coordinates.global.y,
+      routeQueryPos.coordinates.global.x
+    );
+    map.setView(routeLatLng, route.query.z || 4);
   } else {
     map.fitBounds(mapBounds.value);
   }
+
+  // if (derethMapState.value.locationPathRadar) {
+  //   const pos = radarToPos(derethMapState.value.locationPathRadar);
+  //   const latLng = new LatLng([
+  //     pos.coordinates.global.y,
+  //     pos.coordinates.global.x,
+  //   ]);
+
+  //   map.setView(latLng, derethMapState.value.locationPathZoom || 4);
+  // } else {
+
+  // }
 
   map.whenReady(onMapReady);
 };
