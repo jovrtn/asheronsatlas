@@ -5,6 +5,7 @@ const stateDefault = {
   searchTerm: "",
   selectedLocation: null,
   isSidebarOpen: false,
+  isDummySidebarOpen: false,
 };
 
 export const useAppState = () => {

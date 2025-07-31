@@ -1,5 +1,5 @@
 <template>
-  <div class="absolute inset-0" ref="map"></div>
+  <div class="absolute inset-0" ref="mapEl"></div>
 </template>
 
 <script setup>
@@ -57,7 +57,7 @@ let map;
 const route = useRoute();
 const router = useRouter();
 
-const mapEl = useTemplateRef("map");
+const mapEl = useTemplateRef("mapEl");
 const locationClicked = ref(false);
 const mapClicked = ref(false);
 const mapMouseDown = ref(false);
@@ -341,7 +341,7 @@ watch(route, (newVal) => {
 });
 
 watch(
-  () => appState.value.isSidebarOpen,
+  () => appState.value.isDummySidebarOpen,
   async (newVal) => {
     if (map) {
       console.log("invalidating size");
@@ -352,31 +352,42 @@ watch(
 
       // mapPixelOrigin.value = map.getPixelOrigin();
 
-      await nextTick();
-
       let newBoundingRect = map.getContainer().getBoundingClientRect();
 
-      console.log("oldBoundingRect");
-      console.log(oldBoundingRect);
-      console.log("newBoundingRect");
-      console.log(newBoundingRect);
+      // console.log("oldBoundingRect");
+      // console.log(oldBoundingRect);
+      // console.log("newBoundingRect");
+      // console.log(newBoundingRect);
 
       let offsetX = newBoundingRect.left - oldBoundingRect.left;
       let offsetY = newBoundingRect.top - oldBoundingRect.top;
 
       ////    this.map.getContainer().getBoundingClientRect();
 
-      let offset = new Point(newBoundingRect.left - oldBoundingRect, 0);
+      const offsetWidth = newVal ? 320 : -320;
+
+      let offset = new Point(Math.round(offsetWidth / 1), 0);
+
+      console.log("newBoundingRect.left");
+      console.log(newBoundingRect.left);
+
+      console.log("oldBoundingRect.left");
+      console.log(oldBoundingRect.left);
+      let offsetTest = new Point(
+        newBoundingRect.left - oldBoundingRect.left,
+        0
+      );
 
       // const newPixelOrigin = map.getPixelOrigin();
       // const offset = newPixelOrigin.subtract(oldPixelOrigin);
       // map.invalidateSize(false);
 
-      const zoom = map.getZoom();
-
-      map.panBy(offset, { animate: false });
-
-      map.invalidateSize({ pan: false, animate: false });
+      // const zoom = map.getZoom();
+      // await nextTick();
+      // map.panBy(offset, {
+      //   animate: false,
+      // });
+      // map.invalidateSize({ pan: false, animate: false });
 
       // map.invalidateSize();
 
@@ -403,7 +414,7 @@ watch(
       // console.log(newSize);
 
       // mapContainerSize.value = newSize;
-      mapBoundingRect.value = newBoundingRect;
+      // mapBoundingRect.value = newBoundingRect;
 
       // const newSize = map.getSize();
 
@@ -889,7 +900,7 @@ const initMap = () => {
     boxZoom: false,
     zoomControl: false,
     attributionControl: false,
-    maxBoundsViscosity: 1,
+    maxBoundsViscosity: 0.2,
     maxBounds: mapBoundsVisual.value,
   };
 
@@ -1158,8 +1169,33 @@ const onMapZoomEnd = async (event) => {
   }
 };
 
-const onMapResize = () => {
+const onMapResize = (event) => {
   console.log("Method: onMapResize");
+
+  console.log(event);
+
+  const offsetWidth = event.oldSize.x - event.newSize.x;
+
+  console.log("offsetWidth");
+  console.log(offsetWidth);
+
+  let offset = new Point(Math.round(offsetWidth / 2), 0);
+  if (appState.value.isDummySidebarOpen) {
+  }
+
+  map.panBy(offset, {
+    animate: false,
+  });
+
+  if (appState.value.selectedLocation) {
+    const coords = appState.value.selectedLocation.geometry.coordinates;
+    const selectedLocLatLng = new LatLng(coords);
+    const selectedLocLayerPoint = map.latLngToContainerPoint(selectedLocLatLng);
+
+    if (selectedLocLayerPoint.x <= 10) {
+      map.setView(selectedLocLatLng);
+    }
+  }
 
   // mapPixelOrigin.value = map.getPixelOrigin();
 

@@ -1,14 +1,6 @@
 <template>
   <div class="h-screen relative flex items-stretch justify-stretch">
-    <div
-      class="overflow-hidden transition-[width] duration-200 ease-in-out"
-      :class="[isSidebarOpen ? 'w-80' : 'w-0']"
-      :style="{
-        flex: '0 0 auto',
-      }"
-    >
-      <AppSidebar v-if="isSidebarOpen" />
-    </div>
+    <div class="flex-initial w-80" v-if="appState.isDummySidebarOpen"></div>
 
     <div id="map" class="relative flex-1">
       <ClientOnly>
@@ -28,6 +20,21 @@
           :key="'DUNGEON'"
         />
       </ClientOnly>
+    </div>
+
+    <div
+      class="absolute inset-0 pointer-events-none flex flex-col"
+      style="z-index: 450"
+    >
+      <Transition
+        name="slide-left"
+        @after-enter="onAfterEnter"
+        @after-leave="onAfterLeave"
+      >
+        <div v-if="isSidebarOpen" class="bg-white w-80 flex-1">
+          <AppSidebar />
+        </div>
+      </Transition>
     </div>
 
     <div
@@ -101,10 +108,21 @@ const route = useRoute();
 // const { options, targetedPosition } = storeToRefs(store);
 
 const isSidebarOpen = computed(() => appState.value.selectedLocation);
+
+if (appState.value.selectedLocation) {
+  appState.value.isDummySidebarOpen = true;
+}
 watch(route, (newVal) => {
   console.log("index route watcher");
   console.log(newVal);
 });
+
+function onAfterLeave(el) {
+  appState.value.isDummySidebarOpen = false;
+}
+const onAfterEnter = () => {
+  appState.value.isDummySidebarOpen = true;
+};
 
 definePageMeta({
   // middleware: ["location-path"],
