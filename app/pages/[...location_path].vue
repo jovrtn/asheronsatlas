@@ -29,11 +29,9 @@
       <Transition
         name="slide-left"
         @after-enter="onAfterEnter"
-        @after-leave="onAfterLeave"
+        @before-leave="onAfterLeave"
       >
-        <div v-if="isSidebarOpen" class="bg-white w-80 flex-1">
-          <AppSidebar />
-        </div>
+        <AppSidebar v-if="isSidebarOpen" />
       </Transition>
     </div>
 

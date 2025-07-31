@@ -1,5 +1,5 @@
 <template>
-  <div class="relative flex flex-col flex-1 overflow-hidden transition-colors">
+  <div class="relative flex flex-col overflow-hidden bg-white w-80 flex-1">
     <AppSidebarDetails />
   </div>
 </template>
