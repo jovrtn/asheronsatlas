@@ -1,7 +1,5 @@
 <template>
-  <div id="dereth-map">
-    <div id="map-container" ref="mapContainer"></div>
-  </div>
+  <div class="absolute inset-0" ref="map"></div>
 </template>
 
 <script setup>
@@ -10,13 +8,10 @@ import L, {
   TileLayer,
   Marker,
   CircleMarker,
-  Circle,
   Polygon,
   Polyline,
   Rectangle,
   Point,
-  Popup,
-  Icon,
   LatLng,
   Bounds,
   Control,
@@ -31,17 +26,13 @@ import L, {
 import "leaflet-svg-shape-markers";
 import "leaflet.markercluster";
 import "~/assets/js/leaflet-v1-polyfill.js";
-
 applyAllPolyfills();
 
 import { orderBy, debounce } from "lodash-es";
 
-console.log("DERETH MAP SETUP");
-import slugify from "slugify";
 const { appState } = useAppState();
 const { derethMapState, getPlayerLocations, getActiveLandblocks } =
   useDerethMapState();
-// import { useStore } from "@/store";
 import * as mapIcons from "@/common/mapIcons.js";
 import { globalToPos, radarToPos, locToPos } from "@asherondb/ac-position";
 import impassableWaterSvg from "@/assets/img/map/impassable.water.svg?raw";
@@ -51,7 +42,6 @@ import { useRoute, useRouter } from "vue-router";
 import lootTiers from "@/assets/loottiers.geo.json";
 // import regionCells from "@/assets/region-cells.json";
 
-// import labelgun from "labelgun";
 import {
   DERETH_MAP_TILE_SIZE,
   DERETH_MAP_MAX_ZOOM,
@@ -67,7 +57,7 @@ let map;
 const route = useRoute();
 const router = useRouter();
 
-const mapContainer = useTemplateRef("mapContainer");
+const mapEl = useTemplateRef("map");
 const locationClicked = ref(false);
 const mapClicked = ref(false);
 const mapMouseDown = ref(false);
@@ -82,7 +72,7 @@ const mapSize = ref(GLOBAL_COORDS_MAX);
 const tileSize = ref(DERETH_MAP_TILE_SIZE);
 const mapBoundingRect = ref(null);
 const mapContainerSize = ref(null);
-const mapPixelOrigin = ref(null);
+const pointerInBounds = ref(false);
 
 const layers = reactive({
   features: {
@@ -120,6 +110,82 @@ const layers = reactive({
     landcells: null,
   },
 });
+
+function createTileLayers() {
+  // Set up tile layers
+
+  const tileOptions = {
+    bounds: mapBounds.value,
+    tileSize: tileSize.value,
+    errorTileUrl: DERETH_MAP_TILES_URL + "/empty/tile.png",
+    tms: true,
+  };
+
+  const waterTileOptions = Object.assign(
+    {
+      minNativeZoom: 4,
+      maxNativeZoom: 8,
+      minZoom: 4,
+      maxZoom: maxZoom.value,
+    },
+    tileOptions
+  );
+
+  layers.tiles.water = new TileLayer(
+    DERETH_MAP_TILES_URL + "/land/{z}/{x}/{y}.png",
+    waterTileOptions
+  );
+
+  layers.tiles.water.getTileUrl = function () {
+    return `${DERETH_MAP_TILES_URL}/water/${this._getZoomForUrl()}/tile.png`;
+  };
+
+  layers.tiles.water.addTo(map);
+
+  const landTileOptions = Object.assign(
+    {
+      minNativeZoom: minZoom.value,
+      maxNativeZoom: 8,
+      minZoom: minZoom.value,
+      maxZoom: maxZoom.value,
+    },
+    tileOptions
+  );
+
+  layers.tiles.land = new TileLayer(
+    DERETH_MAP_TILES_URL + "/land/{z}/{x}/{y}.png",
+    landTileOptions
+  );
+
+  layers.tiles.land.addTo(map);
+
+  layers.tiles.land_raw = new TileLayer(
+    DERETH_MAP_TILES_URL + "/land_raw/{z}/{x}/{y}.png",
+    landTileOptions
+  );
+
+  const objectTileOptions = Object.assign(
+    {
+      minNativeZoom: minZoom.value,
+      maxNativeZoom: 8,
+      minZoom: minZoom.value,
+      maxZoom: maxZoom.value,
+    },
+    tileOptions
+  );
+
+  layers.tiles.objects = new TileLayer(
+    DERETH_MAP_TILES_URL + "/objects/{z}/{x}/{y}.png",
+    objectTileOptions
+  );
+
+  layers.tiles.objects_raw = new TileLayer(
+    DERETH_MAP_TILES_URL + "/objects_raw/{z}/{x}/{y}.png",
+    objectTileOptions
+  );
+
+  layers.tiles.objects_raw.addTo(map);
+}
 
 const renderers = reactive({
   canvasGrid: null,
@@ -253,7 +319,7 @@ const locationLayers = computed(() => {
     //     .openTooltip();
     // }
 
-    marker.on("click", onLocationClick);
+    marker.on("click", onFeatureClick);
 
     return marker;
   });
@@ -563,7 +629,7 @@ watch(
 // );
 
 watch(
-  () => derethMapState.value.targetedPosition,
+  () => derethMapState.value.clickedPosition,
   async (newVal, oldVal) => {
     console.log("targetedPosition watcher");
 
@@ -578,9 +644,9 @@ watch(
         newVal.coordinates.global.x,
       ]);
 
-      if (derethMapState.value.moveMapOnPathChange) {
-        map.panTo(latLng, { noMoveStart: true });
-      }
+      // if (derethMapState.value.moveMapOnPathChange) {
+      //   map.panTo(latLng, { noMoveStart: true });
+      // }
 
       console.log("mapIcons");
       console.log(mapIcons.marker);
@@ -606,6 +672,16 @@ watch(
 );
 
 // METHODS
+
+async function onFeatureClick(event) {
+  derethMapState.value.clickedPosition = null;
+  derethMapState.value.clickedZoom = null;
+
+  await navigateTo({
+    path: `/players/${slugifyPlayerName(event.target.feature.properties.id)}`,
+    query: route.query,
+  });
+}
 
 const onLocationClick = async (event) => {
   console.log("Function: onLocationClick");
@@ -819,7 +895,7 @@ const initMap = () => {
 
   // CREATE MAP
   console.log("Creating map...");
-  map = new Map(mapContainer.value, mapOptions);
+  map = new Map(mapEl.value, mapOptions);
 
   console.log(map);
 
@@ -841,7 +917,9 @@ const initMap = () => {
     }
   }
 
-  layers.features.locations = L.markerClusterGroup();
+  layers.features.locations = L.markerClusterGroup({
+    maxClusterRadius: 30,
+  });
   layers.features.locations.addTo(map);
 
   layers.lootTiers = new FeatureGroup([]);
@@ -852,80 +930,7 @@ const initMap = () => {
   map.getPane("canvasGrid").style.zIndex = 550;
   renderers.canvasGrid = new Canvas({ pane: "canvasGrid", continuous: true });
 
-  // Set up tile layers
-
-  const tileOptions = {
-    bounds: mapBounds.value,
-    tileSize: tileSize.value,
-    errorTileUrl: DERETH_MAP_TILES_URL + "/empty/tile.png",
-    tms: true,
-  };
-
-  const waterTileOptions = Object.assign(
-    {
-      minNativeZoom: 4,
-      maxNativeZoom: 8,
-      minZoom: 4,
-      maxZoom: maxZoom.value,
-    },
-    tileOptions
-  );
-
-  layers.tiles.water = new TileLayer(
-    DERETH_MAP_TILES_URL + "/land/{z}/{x}/{y}.png",
-    waterTileOptions
-  );
-
-  layers.tiles.water.getTileUrl = function (coords) {
-    let zoom = this._getZoomForUrl();
-    return `${DERETH_MAP_TILES_URL}/water/${zoom}/tile.png`;
-  };
-
-  layers.tiles.water.addTo(map);
-
-  const landTileOptions = Object.assign(
-    {
-      minNativeZoom: minZoom.value,
-      maxNativeZoom: 8,
-      minZoom: minZoom.value,
-      maxZoom: maxZoom.value,
-    },
-    tileOptions
-  );
-
-  layers.tiles.land = new TileLayer(
-    DERETH_MAP_TILES_URL + "/land/{z}/{x}/{y}.png",
-    landTileOptions
-  );
-
-  layers.tiles.land.addTo(map);
-
-  layers.tiles.land_raw = new TileLayer(
-    DERETH_MAP_TILES_URL + "/land_raw/{z}/{x}/{y}.png",
-    landTileOptions
-  );
-
-  const objectTileOptions = Object.assign(
-    {
-      minNativeZoom: minZoom.value,
-      maxNativeZoom: 8,
-      minZoom: minZoom.value,
-      maxZoom: maxZoom.value,
-    },
-    tileOptions
-  );
-
-  layers.tiles.objects = new TileLayer(
-    DERETH_MAP_TILES_URL + "/objects/{z}/{x}/{y}.png",
-    objectTileOptions
-  );
-
-  layers.tiles.objects_raw = new TileLayer(
-    DERETH_MAP_TILES_URL + "/objects_raw/{z}/{x}/{y}.png",
-    objectTileOptions
-  );
-
-  layers.tiles.objects_raw.addTo(map);
+  createTileLayers();
 
   // Set up impassable terrain layers
 
@@ -1008,35 +1013,42 @@ const onMapClick = async (event) => {
   );
   mapClicked.value = true;
 
-  if (derethMapState.value.selectedLocation) {
-    // If location currently selected, clear it when map is clicked
-    derethMapState.value.selectedLocation = null;
-    derethMapState.value.targetedPosition = null;
-    derethMapState.value.searchQuery = "";
-  } else if (
-    derethMapState.value.targetedPosition &&
-    !derethMapState.value.options.dereth.landblockGrid
-  ) {
-    // ?
-    derethMapState.value.targetedPosition = null;
-    derethMapState.value.searchQuery = "";
+  if (derethMapState.value.clickedPosition) {
+    derethMapState.value.clickedPosition = null;
+    derethMapState.value.clickedZoom = null;
   } else {
-    // ?
     if (clickInBounds) {
-      console.log("click in bounds!");
-      const clickedPosition = globalToPos(event.latlng.lng, event.latlng.lat);
-
-      // await derethMapState.value.reverseGeocode(
-      //   `${clickedPosition.coordinates.global.x},${clickedPosition.coordinates.global.y}`
-      // );
-
-      derethMapState.value.moveMapOnPathChange = false;
-      derethMapState.value.targetedPosition = clickedPosition;
-      derethMapState.value.targetedZoom = map.getZoom();
-      //derethMapState.value.searchTerm = clickedPosition.coordinates.radar.formatted;
-      //derethMapState.value.moveMapOnPathChange = true;
+      derethMapState.value.clickedPosition = globalToPos(
+        event.latlng.lng,
+        event.latlng.lat
+      );
+      derethMapState.value.clickedZoom = map.getZoom();
     }
   }
+
+  // if (derethMapState.value.selectedLocation) {
+  //   // If location currently selected, clear it when map is clicked
+  //   derethMapState.value.selectedLocation = null;
+  //   derethMapState.value.targetedPosition = null;
+  //   derethMapState.value.searchQuery = "";
+  // } else if (
+  //   derethMapState.value.targetedPosition &&
+  //   !derethMapState.value.options.dereth.landblockGrid
+  // ) {
+  //   // ?
+  //   derethMapState.value.targetedPosition = null;
+  //   derethMapState.value.searchQuery = "";
+  // } else {
+  //   // ?
+  //   if (clickInBounds) {
+  //     console.log("click in bounds!");
+  //     const clickedPosition = globalToPos(event.latlng.lng, event.latlng.lat);
+
+  //     derethMapState.value.moveMapOnPathChange = false;
+  //     derethMapState.value.targetedPosition = clickedPosition;
+  //     derethMapState.value.targetedZoom = map.getZoom();
+  //   }
+  // }
 };
 
 const onMapMoveEnd = async () => {
@@ -1092,9 +1104,14 @@ const onMapMoveStart = (event) => {
   console.log("onMapMoveStart");
   console.log(event);
 
-  if (derethMapState.value.targetedPosition) {
-    derethMapState.value.targetedPosition = null;
-    derethMapState.value.searchQuery = "";
+  // if (derethMapState.value.targetedPosition) {
+  //   derethMapState.value.targetedPosition = null;
+  //   derethMapState.value.searchQuery = "";
+  // }
+
+  if (derethMapState.value.clickedPosition) {
+    derethMapState.value.clickedPosition = null;
+    // derethMapState.value.searchQuery = "";
   }
 };
 
@@ -1109,22 +1126,18 @@ const onMapMouseUp = (event) => {
 };
 
 const onMapMouseMove = (event) => {
-  let latlng = event.latlng;
-
+  // Handle drawing landblock grid hover indicators
   if (derethMapState.value.options.dereth.landblockGrid) {
-    handleLandblockGridHover(latlng);
+    handleLandblockGridHover(event.latlng);
   }
 
-  let cursorInBounds = new LatLngBounds(mapBounds.value).contains(event.latlng);
+  // Check if pointer is within the map bounds and update variable
+  pointerInBounds.value = new LatLngBounds(mapBounds.value).contains(
+    event.latlng
+  );
 
-  if (cursorInBounds) {
-    derethMapState.value.hoveredPosition = globalToPos(
-      event.latlng.lng,
-      event.latlng.lat
-    );
-  } else {
-    derethMapState.value.hoveredPosition = null;
-  }
+  // Update hovered position
+  setHoveredPosition(event.latlng);
 };
 
 const onMapZoomStart = async (event) => {
@@ -1359,12 +1372,7 @@ const createLandcellRect = (position) => {
   return cellRect;
 };
 
-const handleLandblockGridHover = (latlng) => {
-  let landblockSize = 255;
-
-  console.log(latlng);
-  console.log("handle landblock grid over");
-
+function handleLandblockGridHover(latlng) {
   let position;
   try {
     position = globalToPos(latlng.lng, latlng.lat);
@@ -1401,7 +1409,7 @@ const handleLandblockGridHover = (latlng) => {
   if (!cursorInBounds || !derethMapState.value.options.dereth.landblockGrid) {
     layers.features.landblockHovered.clearLayers();
   }
-};
+}
 
 // const handleSpawnData = () => {
 //   console.log("handleSpawnData");
@@ -1425,7 +1433,8 @@ const handleLandblockGridHover = (latlng) => {
 //   }
 // };
 
-const toggleLayerVisibility = (option, layers) => {
+// Generic function to hide or show a layer
+function toggleLayerVisibility(option, layers) {
   console.log("toggleLayerVisibility");
   console.log(option);
   if (option) {
@@ -1433,7 +1442,19 @@ const toggleLayerVisibility = (option, layers) => {
   } else {
     layers.forEach((layer) => layer.removeFrom(map));
   }
-};
+}
+
+// Set hovered Position if pointer is in bounds
+function setHoveredPosition(latLng) {
+  if (!latLng) return;
+
+  derethMapState.value.hoveredPosition = pointerInBounds.value
+    ? (derethMapState.value.hoveredPosition = globalToPos(
+        latLng.lng,
+        latLng.lat
+      ))
+    : null;
+}
 
 // HOOKS
 
@@ -1444,15 +1465,12 @@ onMounted(() => {
 
 <style scoped>
 #dereth-map {
-  height: 100%;
-  z-index: 50;
-  position: relative;
 }
 
-#map-container {
+/* #map-container {
   height: 100%;
   background: #242b4d;
-}
+} */
 
 .map-main {
   flex: 1 1 auto;
@@ -1666,6 +1684,8 @@ onMounted(() => {
 
 .leaflet-container {
   /* background: #1d213b !important; */
+
+  background: #242b4d;
   outline: 0;
 }
 

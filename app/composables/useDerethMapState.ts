@@ -19,6 +19,8 @@ const stateDefault = {
   locationPathRadar: null,
   locationPathZoom: null,
   locationPathObjCellId: null,
+  clickedPosition: null,
+  clickedZoom: null,
   maps: {
     dereth: {
       zoom: null,

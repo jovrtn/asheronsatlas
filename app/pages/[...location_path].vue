@@ -1,6 +1,15 @@
 <template>
   <div class="h-screen relative flex items-stretch justify-stretch">
-    <div class="bg-red-500 w-82" v-if="appState.isSidebarOpen">Sidebar</div>
+    <div
+      class="overflow-hidden transition-[width] duration-200 ease-in-out"
+      :class="[isSidebarOpen ? 'w-80' : 'w-0']"
+      :style="{
+        flex: '0 0 auto',
+      }"
+    >
+      <AppSidebar v-if="isSidebarOpen" />
+    </div>
+
     <div id="map" class="relative flex-1">
       <ClientOnly>
         <MapsDereth
@@ -21,19 +30,35 @@
       </ClientOnly>
     </div>
 
-    <div id="overlay" class="absolute inset-0 z-50 pointer-events-none">
+    <div
+      id="overlay"
+      class="absolute inset-0 pointer-events-none"
+      style="z-index: 500"
+    >
+      <!-- <Search class="pointer-events-auto z-50" /> -->
+
+      <Transition name="fast-fade">
+        <AppDetailCard v-if="derethMapState.clickedPosition"
+      /></Transition>
+
+      <div class="absolute inset-0 flex items-stretch gap-4">
+        <div class="flex-initial w-80 relative flex flex-col">
+          <AppSearch />
+        </div>
+
+        <div
+          id="controls"
+          class="flex-1 p-3 flex items-start justify-end"
+        ></div>
+      </div>
+
       <!-- <Sidebar class="pointer-events-auto z-40" /> -->
 
-      <div class="h-full flex flex-row relative">
-        <div class="w-80 relative">
-          <AppSidebar />
-
-          <!-- <Search class="pointer-events-auto z-50" /> -->
+      <div class="flex flex-row absolute inset-00">
+        <div class="w- relative">
+          <!-- <AppSidebar /> -->
         </div>
-        <div
-          class="flex-1 text-white p-3 flex items-start justify-end"
-          id="controls"
-        >
+        <div class="flex-1">
           <!-- <UButton
             size="xl"
             @click="appState.isSidebarOpen = !appState.isSidebarOpen"
@@ -44,9 +69,17 @@
         </div>
       </div>
 
-      <!-- <Transition name="fast-fade"
-        ><DetailCard class="pointer-events-auto z-50" v-if="targetedPosition"
-      /></Transition>-->
+      <!-- <div class="flex flex-row relative p-3">
+        <div class="w-80 bg-red-500 flex-initial">Search here</div>
+        <div id="controls" class="flex-1 flex justify-end items-center"></div>
+      </div> -->
+
+      <!-- <AppDetailCard
+        class="pointer-events-auto relative"
+        style="z-index: 500"
+      />
+
+      <Transition name="fast-fade"></Transition>-->
       <Transition name="fast-fade">
         <LootTiersKey
           class="pointer-events-auto z-50"
@@ -63,16 +96,11 @@ const { appState } = useAppState();
 // import { useStore } from "@/store";
 // import { storeToRefs } from "pinia";
 
-// import Sidebar from "@/components/Sidebar";
-// import Search from "@/components/Search";
-// import DetailCard from "@/components/DetailCard";
-// import ControlBar from "@/components/ControlBar";
-// import LootTiersKey from "@/components/LootTiersKey";
-
 const route = useRoute();
 // const store = useStore();
 // const { options, targetedPosition } = storeToRefs(store);
 
+const isSidebarOpen = computed(() => appState.value.selectedLocation);
 watch(route, (newVal) => {
   console.log("index route watcher");
   console.log(newVal);

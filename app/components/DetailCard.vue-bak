@@ -1,21 +1,27 @@
 <template>
   <div
-    class="absolute bg-white w-96 text-black rounded shadow bottom-0 left-1/2 -translate-x-1/2 py-4 px-4 flex flex-row">
+    class="absolute bg-white w-96 text-black rounded shadow bottom-0 left-1/2 -translate-x-1/2 py-4 px-4 flex flex-row"
+  >
     <div class="flex-1">
       <p class="text-sm font-bold leading-none">
         <span class="mr-2">{{
-          targetedPosition.coordinates.radar.formatted
+          derethMapState.targetedPosition.coordinates.radar.formatted
         }}</span
         ><span
-          ><CopyButton :text="targetedPosition.coordinates.radar.formatted"
+          ><CopyButton
+            :text="derethMapState.targetedPosition.coordinates.radar.formatted"
         /></span>
       </p>
 
-      <p v-if="targetedReverseGeocode">{{ targetedReverseGeocode }}</p>
+      <p v-if="derethMapState.targetedReverseGeocode">
+        {{ derethMapState.targetedReverseGeocode }}
+      </p>
     </div>
 
     <div class="flex flex-col text-center pt-4">
-      <UButton class="mb-1" block @click="isShareModalOpen = true">Share</UButton>
+      <UButton class="mb-1" block @click="isShareModalOpen = true"
+        >Share</UButton
+      >
       <!-- <UButton class="mb-1" block disabled>Route</UButton> -->
       <UButton block @click="isLocModalOpen = true">Loc String</UButton>
     </div>
@@ -26,7 +32,8 @@
         size="2xs"
         color="primary"
         square
-        variant="ghost" />
+        variant="ghost"
+      />
     </div>
 
     <UModal v-model="isLocModalOpen" ref="locStringModalEl">
@@ -34,11 +41,13 @@
         :ui="{
           ring: '',
           divide: 'divide-y divide-gray-100 dark:divide-gray-800',
-        }">
+        }"
+      >
         <template #header>
           <div class="flex items-center justify-between">
             <h3
-              class="text-base font-semibold leading-6 text-gray-900 dark:text-white">
+              class="text-base font-semibold leading-6 text-gray-900 dark:text-white"
+            >
               Location String
             </h3>
             <UButton
@@ -46,7 +55,8 @@
               variant="ghost"
               icon="i-heroicons-x-mark-20-solid"
               class="-my-1"
-              @click="isLocModalOpen = false" />
+              @click="isLocModalOpen = false"
+            />
           </div>
         </template>
         <UInput
@@ -56,7 +66,8 @@
           autofocus
           readonly
           ref="locStringInputEl"
-          @focus="$event.target.select();" />
+          @focus="$event.target.select()"
+        />
       </UCard>
     </UModal>
 
@@ -65,11 +76,13 @@
         :ui="{
           ring: '',
           divide: 'divide-y divide-gray-100 dark:divide-gray-800',
-        }">
+        }"
+      >
         <template #header>
           <div class="flex items-center justify-between">
             <h3
-              class="text-base font-semibold leading-6 text-gray-900 dark:text-white">
+              class="text-base font-semibold leading-6 text-gray-900 dark:text-white"
+            >
               Share
             </h3>
             <UButton
@@ -77,7 +90,8 @@
               variant="ghost"
               icon="i-heroicons-x-mark-20-solid"
               class="-my-1"
-              @click="isShareModalOpen = false" />
+              @click="isShareModalOpen = false"
+            />
           </div>
         </template>
         <UInput
@@ -87,8 +101,8 @@
           autofocus
           readonly
           ref="locStringInputEl"
-          @focus="$event.target.select();"
-     />
+          @focus="$event.target.select()"
+        />
       </UCard>
     </UModal>
   </div>
@@ -96,22 +110,23 @@
 
 <script setup>
 import CopyButton from "@/components/CopyButton";
-import { useStore } from "@/store";
-import { storeToRefs } from "pinia";
+const { derethMapState } = useDerethMapState();
 
 const locStringModalEl = ref(null);
 const locStringInputEl = ref(null);
 
 const isLocModalOpen = ref(false);
 const isShareModalOpen = ref(false);
-const store = useStore();
-const { targetedPosition, targetedReverseGeocode, targetedZoom } = storeToRefs(store);
 
 const targetedPermalink = computed(() => {
-  const radar = targetedPosition.value.coordinates.radar.formatted.split(', ').join(',');
+  const radar =
+    derethMapState.value.targetedPosition.coordinates.radar.formatted
+      .split(", ")
+      .join(",");
   let url = `https://asheronsatlas.com/@${radar}`;
-  if (targetedZoom.value) url += `,${targetedZoom.value}Z`;
-  return url; 
+  if (derethMapState.value.targetedZoom)
+    url += `,${derethMapState.value.targetedZoom}Z`;
+  return url;
 });
 
 watch(isLocModalOpen, (newVal) => {
@@ -131,7 +146,7 @@ watch(isLocModalOpen, (newVal) => {
 });
 
 const onClose = () => {
-  targetedPosition.value = null;
+  derethMapState.value.targetedPosition = null;
 };
 </script>
 
