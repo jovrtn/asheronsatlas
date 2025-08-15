@@ -599,6 +599,7 @@ watch(
         layers.features.housing.addTo(map);
         await getHousingLocations();
       } else {
+        layers.features.housing.clearLayers();
         layers.features.housing.removeFrom(map);
         derethMapState.value.housing = [];
       }
