@@ -611,6 +611,7 @@ watch(
   () => derethMapState.value.housing,
   async (newVal, oldVal) => {
     console.log("locationLayers Watcher");
+    layers.features.housing.clearLayers();
     const markers = featuresToLayers(derethMapState.value.housing);
     markers.forEach((marker) => layers.features.housing.addLayer(marker));
   }
