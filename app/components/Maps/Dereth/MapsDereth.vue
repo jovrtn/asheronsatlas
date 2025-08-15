@@ -73,6 +73,13 @@ const items = ref([
     },
   },
   {
+    label: "Housing",
+    value: false,
+    onUpdate(value) {
+      derethMapState.value.options.dereth.layers.housing = value;
+    },
+  },
+  {
     label: "Landblock Grid",
     value: false,
     onUpdate(value) {

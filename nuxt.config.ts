@@ -9,9 +9,8 @@ export default defineNuxtConfig({
   },
   devtools: { enabled: false },
   runtimeConfig: {
-    public: {
-      apiBaseUrl: "/api",
-    },
+    apiBaseUrl: "http://localhost:3000/api",
+    apiKey: "",
   },
   colorMode: {
     preference: "light",

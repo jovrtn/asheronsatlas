@@ -9,8 +9,12 @@
 </template>
 
 <script setup lang="ts">
-const { derethMapState, getActiveLandblocks, getPlayerLocations } =
-  useDerethMapState();
+const {
+  derethMapState,
+  getActiveLandblocks,
+  getPlayerLocations,
+  getHousingLocations,
+} = useDerethMapState();
 const { appState } = useAppState();
 
 // await getLocations();
@@ -18,6 +22,7 @@ const route = useRoute();
 
 let activeLandblockInterval;
 let playerLocationsInterval;
+let housingLocationsInterval;
 
 if (derethMapState.value.options.dereth.layers.players) {
   await getPlayerLocations();
@@ -50,12 +55,21 @@ watch(
 );
 
 watch(
+  () => derethMapState.value.options.dereth.layers.housing,
+  (newVal) => {
+    if (newVal) {
+      housingLocationsInterval = setInterval(async () => {
+        await getHousingLocations();
+      }, 300000);
+    } else {
+      if (housingLocationsInterval) clearInterval(housingLocationsInterval);
+    }
+  }
+);
+
+watch(
   () => route.params.location_path,
   (newVal) => {
-    console.log("watcher");
-
-    console.log(route.params);
-
     if (route.params.location_path === "") {
       appState.value.selectedLocation = null;
       appState.value.searchTerm = "";
@@ -70,11 +84,6 @@ watch(
       const player = derethMapState.value.locations.find(
         (player) => slugifyPlayerName(player.properties.id) === playerNameParam
       );
-
-      console.log(derethMapState.value.locations);
-
-      console.log("player");
-      console.log(player);
 
       if (player) {
         appState.value.selectedLocation = player;

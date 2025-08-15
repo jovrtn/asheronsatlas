@@ -38,6 +38,7 @@ const stateDefault = {
         landscapeObjects: true,
         developmentRegions: false,
         players: true,
+        housing: false,
       },
       activeLandblocks: false,
       landblockGrid: false,
@@ -46,6 +47,7 @@ const stateDefault = {
   },
   playerLocations: [],
   activeLandblocks: [],
+  housing: [],
 };
 
 export const useDerethMapState = () => {
@@ -58,6 +60,13 @@ export const useDerethMapState = () => {
       const response = await $fetch("/api/players");
       derethMapState.value.playerLocations = response;
       derethMapState.value.locations = response;
+    } catch {}
+  };
+
+  const getHousingLocations = async () => {
+    try {
+      const response = await $fetch("/api/housing");
+      derethMapState.value.housing = response;
     } catch {}
   };
 
@@ -91,5 +100,6 @@ export const useDerethMapState = () => {
     getLocations,
     getActiveLandblocks,
     getPlayerLocations,
+    getHousingLocations,
   };
 };

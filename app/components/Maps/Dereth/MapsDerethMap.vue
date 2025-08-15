@@ -31,8 +31,12 @@ applyAllPolyfills();
 import { orderBy, debounce } from "lodash-es";
 
 const { appState } = useAppState();
-const { derethMapState, getPlayerLocations, getActiveLandblocks } =
-  useDerethMapState();
+const {
+  derethMapState,
+  getPlayerLocations,
+  getActiveLandblocks,
+  getHousingLocations,
+} = useDerethMapState();
 import * as mapIcons from "@/common/mapIcons.js";
 import { globalToPos, radarToPos, locToPos } from "@asherondb/ac-position";
 import impassableWaterSvg from "@/assets/img/map/impassable.water.svg?raw";
@@ -88,6 +92,7 @@ const layers = reactive({
     landblockCellGrid: null,
     landblockLayerTest: null,
     landblocksActive: null,
+    housing: null,
     cellLayerTest: null,
     route: null,
     spawns: null,
@@ -331,6 +336,111 @@ const locationPathRoute = computed(() => {});
 
 // WATCHERS
 
+function featuresToLayers(features) {
+  return features.map((feature) => {
+    let icon = mapIcons.town;
+
+    switch (feature.properties.category) {
+      case "town":
+        switch (feature.properties.subCategory) {
+          case "aluvian":
+            icon = mapIcons.townAluvian;
+            break;
+          case "sho":
+            icon = mapIcons.townSho;
+            break;
+          case "gharundim":
+            icon = mapIcons.townGharu;
+            break;
+          case "viamont":
+            icon = mapIcons.townViamont;
+            break;
+          case "outpost":
+            icon = mapIcons.outpost;
+            break;
+          default:
+            icon = mapIcons.townAluvian;
+            break;
+        }
+        break;
+    }
+
+    if (feature.properties.category == "lifestone") {
+      icon = mapIcons.lifestone;
+    }
+
+    if (feature.properties.category == "bindstone") {
+      icon = mapIcons.bindstone;
+    }
+
+    if (feature.properties.category == "poi") {
+      icon = mapIcons.poi;
+    }
+
+    if (
+      feature.properties.category == "vendor" ||
+      feature.properties.category == "npc"
+    ) {
+      icon = mapIcons.vendor;
+    }
+
+    if (feature.properties.category == "portal") {
+      icon = mapIcons.portal;
+    }
+
+    if (feature.properties.category == "dungeon") {
+      icon = mapIcons.dungeon;
+    }
+
+    if (feature.properties.category == "house") {
+      icon = mapIcons.housing;
+    }
+
+    if (feature.properties.category == "settlement") {
+      icon = mapIcons.housing;
+    }
+
+    // if (location.category == "settlement-region") {
+    //     icon = mapIcons.housing;
+    // }
+
+    let mapCoords = feature.geometry.coordinates;
+
+    let marker = new Marker([mapCoords[0], mapCoords[1]], {
+      icon: toRaw(icon),
+    });
+
+    let priority = feature.properties.priority || 5;
+
+    if (feature.properties.selected) {
+      priority = 10;
+    }
+
+    marker.feature = {
+      properties: {
+        id: feature.properties.id,
+        slug: feature.properties.slug,
+        priority: priority,
+      },
+    };
+
+    // if (location.type == "town") {
+    //   marker
+    //     .bindTooltip(location.properties.name, {
+    //       direction: "right",
+    //       permanent: true,
+    //       interactive: true,
+    //       className: "label",
+    //     })
+    //     .openTooltip();
+    // }
+
+    marker.on("click", onFeatureClick);
+
+    return marker;
+  });
+}
+
 watch(route, (newVal) => {
   console.log("index route watcher");
   console.log(newVal);
@@ -481,6 +591,31 @@ watch(
 );
 
 watch(
+  () => derethMapState.value.options.dereth.layers.housing,
+  async (newVal, oldVal) => {
+    console.log("housing toggle");
+    if (layers.features.housing) {
+      if (newVal) {
+        layers.features.housing.addTo(map);
+        await getHousingLocations();
+      } else {
+        layers.features.housing.removeFrom(map);
+        derethMapState.value.housing = [];
+      }
+    }
+  }
+);
+
+watch(
+  () => derethMapState.value.housing,
+  async (newVal, oldVal) => {
+    console.log("locationLayers Watcher");
+    const markers = featuresToLayers(derethMapState.value.housing);
+    markers.forEach((marker) => layers.features.housing.addLayer(marker));
+  }
+);
+
+watch(
   () => derethMapState.value.activeLandblocks,
   async (newVal, oldVal) => {
     console.log("active landblock water");
@@ -499,11 +634,13 @@ watch(
           Permaload: "#030bfc",
           Dormant: "#f4fc03",
           Active: "#66FF00",
+          KeepAlive: "#b434eb",
+          Undef: "#808080",
         };
         const style = {
           stroke: false,
           interactive: false,
-          fillColor: lbColors[lb.Status],
+          fillColor: lbColors[lb.Status] || lbColors.Undef,
           fillOpacity: 0.7,
         };
 
@@ -922,7 +1059,7 @@ const initMap = () => {
 
   // Create featureGroups for all feature layers
   for (const layer in layers.features) {
-    if (layer !== "locations") {
+    if (layer !== "locations" || layer !== "housing") {
       layers.features[layer] = new FeatureGroup([]);
       layers.features[layer].addTo(map);
     }
@@ -932,6 +1069,10 @@ const initMap = () => {
     maxClusterRadius: 30,
   });
   layers.features.locations.addTo(map);
+
+  layers.features.housing = L.markerClusterGroup({
+    maxClusterRadius: 30,
+  });
 
   layers.lootTiers = new FeatureGroup([]);
 

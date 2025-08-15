@@ -1,49 +1,13 @@
-import { join } from "path";
-import { readFileSync } from "fs";
-import { globalToPos, radarToPos, locToPos } from "@asherondb/ac-position";
-
-let fileIndex = 0;
+import { locToPos } from "@asherondb/ac-position";
 
 export default defineEventHandler(async (event) => {
-  const filePath1 = join(
-    process.cwd(),
-    "public",
-    "data",
-    "players",
-    "dynamicPlayers.json"
-  );
-
-  // const filePath2 = join(
-  //   process.cwd(),
-  //   "public",
-  //   "data",
-  //   "players",
-  //   "dynamicPlayers_2.json"
-  // );
-
-  // const playerFiles = [filePath1, filePath2];
+  const $apiFetch = event.context.$apiFetch;
 
   try {
-    const nextIndex = fileIndex === 0 ? 1 : 0;
-    const data = readFileSync(filePath1, "utf-8");
-    fileIndex = nextIndex;
+    const response = await $apiFetch(`/derethpulse/players`);
 
-    // const data = readFileSync(filePath1, "utf-8");
-
-    // "Type": "Player",
-    // "LocationName": "Dominator",
-    // "Race": "Sho",
-    // "Level": "275",
-    // "x": "49.9W",
-    // "y": "95.1N"
-
-    const jsonData = JSON.parse(data);
-
-    const playerData = jsonData.map((player) => {
-      console;
+    const playerData = response.map((player) => {
       const pos = locToPos(player.loc);
-      // const pos = radarToPos(`${player.y}, ${player.x}`);
-      console.log(pos);
 
       return {
         properties: {
@@ -61,7 +25,7 @@ export default defineEventHandler(async (event) => {
       };
     });
     return playerData;
-  } catch {
+  } catch (error) {
     return [];
   }
 });
