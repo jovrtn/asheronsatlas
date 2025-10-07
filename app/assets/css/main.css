@@ -1,6 +1,8 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme static {
+}
 
 .fade-enter-active,
 .fade-leave-active {
@@ -11,7 +13,6 @@
 .fade-leave-to {
   opacity: 0;
 }
-
 
 .fast-fade-enter-active,
 .fast-fade-leave-active {

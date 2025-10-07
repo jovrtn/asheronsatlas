@@ -6,6 +6,10 @@
 .cache
 dist
 
+public/data
+public/dungeons-maps
+public/ace.db
+
 # Node dependencies
 node_modules
 
